@@ -23,6 +23,7 @@ record {
     u8 maxAscent
     u8 maxDescent
     u8 scale
+    u8 unk
   } sprite if kind!=2
   {u32 source; u8 size} vector if kind==2
 }

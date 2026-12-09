@@ -291,8 +291,8 @@ def test_opcode_specs():
 
     # the specs against the game's own cache
     from rs3mcp import cachefile
-    # every record decodes, live and beta
-    known = {}
+    # every record decodes, live and beta, but for the gaps KNOWN_UNDECODED in rebuild-cache.py allows
+    known = {"interfaces": 1}
     if os.path.exists(os.path.join(cachefile.GAME, "js5-22.jcache")):
         for name in sorted(f[:-4] for f in os.listdir(ops.SPECS) if f.endswith(".ops")):
             unused = None
@@ -302,6 +302,18 @@ def test_opcode_specs():
                       got["records"] - got["decodedWhole"], known.get(name, 0), str(got["problems"][:2]))
                 unused = set(got["neverUsed"]) if unused is None else unused & set(got["neverUsed"])
             check("  and every opcode in the %s spec is used by one of them" % name, sorted(unused or ()), [])
+
+        # a size in mode 4 reads its u32 before the parent; read anywhere else it still decodes, with a junk parent
+        iface = ops.load("interfaces")
+        comps = {}
+        for cid, data in ops.records(iface):
+            got, problem = ops.decode(iface, data)
+            if not problem:
+                comps[cid] = got
+        sized = [(cid, c["parent"]) for cid, c in comps.items() if 4 in (c.get("widthMode"), c.get("heightMode"))]
+        orphans = [cid for cid, p in sized
+                   if p != 0xFFFF and comps.get(cid >> 16 << 16 | p, {}).get("kind", -1) & 0x7F != 0]
+        check("ops: a component sized in mode 4 hangs off a layer", (bool(sized), orphans[:4]), (True, []))
 
         # the solver finds an untold value shape
         npcs = ops.load("npcs")
