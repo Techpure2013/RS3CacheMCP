@@ -2042,6 +2042,20 @@ def test_kept_numbers():
     check("kept numbers: too few placed to judge", C.kept_numbers({0: (1000, "byte")}, current), False)
 
 
+def test_reader_widths():
+    """A paired op keeps its old width unless the new scripts read it wider more often.
+
+    On the 2026-12-09 update two Plugin Hub ops tied one to one and took tribyte, so script 21183
+    read with its next opcode swallowed."""
+    import collections
+    from rs3mcp import cscalibrate as C
+    ref = {5: (1005, "byte")}
+    tie = {7: collections.Counter(["tribyte", "byte"])}
+    check("reader: a tie keeps the old width", C._reader(ref, {7: 5}, tie), {7: (1005, "byte")})
+    more = {7: collections.Counter(["tribyte", "tribyte", "byte"])}
+    check("reader: more votes for another width win", C._reader(ref, {7: 5}, more), {7: (1005, "tribyte")})
+
+
 def test_script_names():
     """A script name is cracked from its neighbours only when one candidate fits and its kind agrees."""
     from rs3mcp import scriptnames as N

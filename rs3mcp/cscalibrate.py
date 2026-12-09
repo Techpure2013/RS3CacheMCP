@@ -343,12 +343,15 @@ def from_wide(ref_map, ref, new, known, pairs):
 
 
 def _reader(ref_map, pairs, widths=None):
-    """{new number: (op, width)}, preferring the width the new scripts read at."""
+    """{new number: (op, width)}, preferring the width the new scripts read at. A tie keeps the old
+    width: an op keeps its width across updates."""
     out = {}
     for num, old in pairs.items():
         op, kind = ref_map[old]
         if widths and widths.get(num):
-            kind = widths[num].most_common(1)[0][0]
+            top, votes = widths[num].most_common(1)[0]
+            if votes > widths[num][kind]:
+                kind = top
         out[num] = (op, kind)
     return out
 
