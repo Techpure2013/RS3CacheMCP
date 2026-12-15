@@ -48,14 +48,14 @@ from rs3mcp import howto
 from rs3mcp import resources
 from rs3mcp import updates
 from rs3mcp import (cache, collision, families, cachediff, drift, quests, research, scriptrefs,
-                    dbtable, iface, script, trace, vars, wiki)
+                    dbtable, iface, script, trace, transports, vars, wiki)
 
 PROTOCOL = "2025-11-25"
 # legacy versions answered, newest first
 SPOKEN = (PROTOCOL, "2025-06-18", "2025-03-26", "2024-11-05")
 
 FAMILIES = [cache, families, trace, cachediff, scriptrefs, script, vars, dbtable, iface, wiki, drift,
-            research, collision, quests]
+            research, collision, transports, quests]
 FAMILIES += addons.families()
 
 TOOLS = []
@@ -102,7 +102,7 @@ SETS = {
     "docs": ("wiki",),
     "scripts": ("script", "scriptrefs"),
     "game": ("vars", "iface", "dbtable", "quests"),
-    "meta": ("howto", "drift", "research"),
+    "meta": ("howto", "drift", "research", "collision", "transports"),
 }
 for _extra in addons.every("toolsets"):
     for _name, _mods in _extra.items():

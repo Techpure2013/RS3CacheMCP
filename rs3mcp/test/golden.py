@@ -64,6 +64,11 @@ NO_BASELINE = {
     "rs3_drift": "its own result is the pass count of these checks, so it moves whenever a claim "
                  "is added -- which is the intended behaviour, not a regression",
     "rs3_research": "fetches pages and keeps findings, so an answer depends on what was stored",
+    "rs3_collision": "reads the map squares of whatever cache was built, which a game update moves; "
+                     "destinations asks the questbuddy table behind a tunnel. Nothing pins it yet",
+    "rs3_collision_export": "the same map squares as rs3_collision, packed for a project to carry",
+    "rs3_transport_candidates": "guesses for a person to check, off the same map squares; each "
+                                "carries the options it rejected, so there is no one answer to pin",
 }
 
 

@@ -112,6 +112,65 @@ def region_name(zones, x, z, plane):
     return "SURFACE_%d_%d" % (x // areas.SURFACE_BLOCK, z // areas.SURFACE_BLOCK)
 
 
+def destinations(x0, z0, x1, z1):
+    """{(x, z, plane): [where it goes]} from the questbuddy transports table, or None.
+
+    The cache does not hold a transport's far end: a loc interaction is answered by the server,
+    and the only loc coord params in the game are 56 quest chests. That table is where the
+    answer lives, 2,723 rows worked out from the cache and 1,708 entered by hand. It sits
+    behind a tunnel, so this is asked for rather than always paid.
+    """
+    try:
+        from . import addons
+        offered = addons.first("postgres")
+        if not offered:
+            return None
+        connect, schema = offered
+        rows = connect().execute(
+            'select from_x, from_y, from_floor, to_x, to_y, to_floor, name, transport_type, '
+            'bidirectional, source from %s.transports where from_x between %%s and %%s '
+            'and from_y between %%s and %%s' % schema,
+            (x0 - 2, x1 + 2, z0 - 2, z1 + 2)).fetchall()
+    except Exception:
+        return None
+    out = {}
+    for fx, fz, fp, tx, tz, tp, name, kind, bidi, source in rows:
+        out.setdefault((fx, fz, fp), []).append(
+            {"to": [tx, tz, tp], "name": name, "kind": kind,
+             "bothWays": bool(bidi), "source": source})
+    return out
+
+
+TABLE_X_OFFSET = -1
+
+
+def attach(found, table):
+    """Put each transport's far end on it, and say plainly when the table has none.
+
+    Looked up beside the loc as well as on it: the table keys the tile a mover occupies, and a
+    staircase's own tile is blocked.
+    """
+    if table is None:
+        return "no destinations: the questbuddy database was not reachable"
+    exact = shifted = 0
+    for item in found["transport"]:
+        here = table.get((item["x"], item["z"], item["level"]))
+        if here:
+            exact += 1
+        else:
+            here = table.get((item["x"] + TABLE_X_OFFSET, item["z"], item["level"]))
+            if here:
+                shifted += 1
+        item["goesTo"] = here or None
+    total = len(found["transport"])
+    return {"matched": exact + shifted, "of": total, "onTheTile": exact,
+            "besideTheLoc": shifted,
+            "note": "that table records the open tile you stand on and the open tile you land on, "
+                    "not the loc's tile, because a staircase is blocked and cannot be stood on. "
+                    "So a loc is looked up one tile off, and goesTo is already in a mover's own "
+                    "terms: do not shift it."}
+
+
 def survey(sx0, sz0, sx1, sz1, plane, root=None):
     """mapwalk's grid for the squares, plus every loc on it sorted into kinds."""
     grid = mapwalk.Grid(sx0, sz0, sx1, sz1, plane, root)
@@ -121,8 +180,9 @@ def survey(sx0, sz0, sx1, sz1, plane, root=None):
         kind = classify(obj)
         if kind is None:
             continue
-        found[kind].append({"x": x, "z": z, "loc": lid, "name": obj.get("name"),
-                            "shape": shape, "sides": sides(shape, rot),
+        found[kind].append({"x": x, "z": z, "level": plane, "loc": lid,
+                            "name": obj.get("name"), "shape": shape,
+                            "sides": sides(shape, rot),
                             "options": [o for o in (obj.get("options") or []) if o]})
     return grid, found
 
@@ -175,7 +235,11 @@ def tool_collision(args):
     with _db() as db:
         where = region_name(_zones(db), x, z, plane)
     counts = {k: len(v) for k, v in found.items()}
+    farEnds = None
+    if args.get("destinations"):
+        farEnds = attach(found, destinations(x0, z0, x0 + size - 1, z0 + size - 1))
     return {"centre": [x, z], "plane": plane, "size": size, "region": where,
+            "destinations": farEnds,
             "legend": "# tile blocked   + wall edge   D door   O opening   "
                       "T transport   X sealed   . open",
             "grid": rows, "counts": counts,
@@ -184,14 +248,16 @@ def tool_collision(args):
             "unloaded": [list(s) for s in grid.unloaded],
             "note": "a door and an opening are ways through, so a pathfinder clears the edges in "
                     "sides. A transport blocks its tile and moves you off the plane instead, so it "
-                    "is a link, not a gap. A sealed door never opens and stays blocked."}
+                    "is a link, not a gap. A sealed door never opens and stays blocked. Pass "
+                    "destinations=true for where each transport comes out; the cache does not say, "
+                    "so that answer comes from the questbuddy table and is absent for many."}
 
 
 def tool_collision_export(args):
-    """One mapsquare's collision, small enough to ship: run-length bytes and the ways through.
+    """One mapsquare's collision, small enough to ship: packed tile bytes and the ways through.
 
     flags is one byte a tile, row major from the square's south-west corner, 1 north, 2 east,
-    4 south, 8 west, 16 whole tile. Decoding is a loop over value and count pairs.
+    4 south, 8 west, 16 whole tile, deflated then base64 (see pack).
     """
     sx = int(args["square_x"])
     sz = int(args["square_z"])
@@ -201,9 +267,14 @@ def tool_collision_export(args):
     grid, found = survey(sx, sz, sx, sz, plane, root)
     blocked = sum(1 for f in grid.flags if f & FULL)
     edges = sum(1 for f in grid.flags if f & (N | E | S | W))
+    farEnds = None
+    if args.get("destinations"):
+        farEnds = attach(found, destinations(sx * SIDE, sz * SIDE,
+                                             sx * SIDE + SIDE - 1, sz * SIDE + SIDE - 1))
 
     out = {"square": [sx, sz], "plane": plane, "regionId": (sx << 8) | sz,
            "tiles": len(grid.flags), "blocked": blocked, "withWallEdge": edges,
+           "destinations": farEnds,
            "encoding": "deflate then base64, one byte a tile, row major from the south-west "
                        "corner: 1 north, 2 east, 4 south, 8 west, 16 whole tile",
            "flags": pack(grid.flags),
@@ -237,6 +308,9 @@ TOOLS = [
          "z": {"type": "integer", "description": "world z at the centre"},
          "plane": {"type": "integer", "description": "0 to 3, default 0"},
          "size": {"type": "integer", "description": "tiles a side, 1 to 128, default 32"},
+         "destinations": {"type": "boolean", "description": "look each transport's far end up in "
+                          "the questbuddy transports table. Off by default: it is 200ms over the "
+                          "tunnel, and the cache itself does not hold a far end"},
          "root": {"type": "string", "description": "a cache folder other than the live one"}}}},
     {"name": "rs3_collision_export", "fn": tool_collision_export,
      "examples": [{"square_x": 50, "square_z": 50},
@@ -249,5 +323,7 @@ TOOLS = [
          "square_z": {"type": "integer", "description": "mapsquare z, world z divided by 64"},
          "plane": {"type": "integer", "description": "0 to 3, default 0"},
          "outDir": {"type": "string", "description": "write a json file here and leave out the bytes"},
+         "destinations": {"type": "boolean", "description": "look each transport's far end up in "
+                          "the questbuddy transports table, 200ms over the tunnel"},
          "root": {"type": "string", "description": "a cache folder other than the live one"}}}},
 ]
