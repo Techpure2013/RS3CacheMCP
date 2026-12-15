@@ -19,7 +19,7 @@ import io
 import os
 import re
 
-from rs3api.paths import PLUGINS, TYPINGS
+from rs3api.paths import PLUGINS, STUBS, TYPINGS
 from rs3mcp import addons
 from . import lsp
 import shutil
@@ -244,6 +244,10 @@ def _id_table(table):
         names = None
         if os.path.exists(path):
             names = set(re.findall(r'^\s*readonly\s+"?([^":\s]+)"?\s*:', io.open(path, encoding="utf-8").read(), re.M))
+        # the stubs' csv runs ahead of the .d.ts
+        csv = os.path.join(STUBS, "csvs", table + ".csv")
+        if os.path.exists(csv):
+            names = (names or set()) | set(re.findall(r"^-?\d+,([^,\s]+)", io.open(csv, encoding="utf-8").read(), re.M))
         _CACHE[key] = names
     return _CACHE[key]
 

@@ -30,4 +30,6 @@ TYPINGS = os.path.join(PROJECT, "shared", "types")
 API_INFO = os.path.join(PROJECT, "RS3_API_INFO")
 PLUGINS = os.environ.get("RS3_PLUGINS") or os.path.join(os.path.expanduser("~"), "RS3Plugins")
 QUEST_HELPER = os.path.join(WORKSPACE, "Quest_Helper")
+# client id tables as csv
+STUBS = os.environ.get("RS3MCP_STUBS") or os.path.join(WORKSPACE, "runescape-api-stubs")
 

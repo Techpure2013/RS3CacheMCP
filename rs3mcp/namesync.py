@@ -41,6 +41,21 @@ def _list_file(folder, typ):
     return None
 
 
+def _list_file_ci(folder, typ):
+    """The list for a lower-cased type name, `component` finding `Vars - Component.csv`."""
+    for f in sorted(os.listdir(folder)):
+        if f.startswith("Vars - ") and f.endswith(".csv") and f[len("Vars - "):-4].split(" (")[0].lower() == typ.lower():
+            return os.path.join(folder, f)
+    return None
+
+
+# list names by id table
+ID_TYPE_NAMES = {t.lower(): t for t in (
+    "Component", "Interface", "Sprite", "Font", "Obj", "NPC", "Loc", "Seq", "SpotAnim", "VarPlayer",
+    "VarClient", "Enum", "Struct", "Param", "DBRow", "DBTable", "Inv", "Achievement", "Quest", "Cursor",
+    "BaseAnimSet", "MapElement", "Headbar", "Hitmark", "Model", "Material", "Music")}
+
+
 def _read(path):
     with io.open(path, encoding="utf-8", errors="replace", newline="") as fh:
         rows = list(csv.reader(fh))
@@ -48,12 +63,30 @@ def _read(path):
 
 
 def _harvest(folder, typ):
+    """Config rows, plus the id names config-harvest's F8 posts (config_ids_<type>.json)."""
+    out = []
     path = os.path.join(folder, "config_%s.json" % typ.lower())
-    if not os.path.exists(path):
-        return None
-    got = json.load(io.open(path, encoding="utf-8"))
-    rows = got.get("rows") if isinstance(got, dict) else got
-    return [r for r in rows or [] if isinstance(r, dict) and isinstance(r.get("id"), int) and r.get("configName")]
+    if os.path.exists(path):
+        got = json.load(io.open(path, encoding="utf-8"))
+        rows = got.get("rows") if isinstance(got, dict) else got
+        out = [r for r in rows or [] if isinstance(r, dict) and isinstance(r.get("id"), int) and r.get("configName")]
+    ids = os.path.join(folder, "config_ids_%s.json" % typ.lower())
+    if os.path.exists(ids):
+        got = json.load(io.open(ids, encoding="utf-8"))
+        rows = got.get("rows") if isinstance(got, dict) else got
+        have = {r["id"] for r in out}
+        out += [{"id": r["id"], "configName": r["name"]} for r in rows or []
+                if isinstance(r, dict) and isinstance(r.get("id"), int) and r.get("name") and r["id"] not in have]
+    return out or None
+
+
+def _id_types(folder):
+    """Types with an id-name harvest in the folder."""
+    found = []
+    for f in sorted(os.listdir(folder)):
+        if f.startswith("config_ids_") and f.endswith(".json"):
+            found.append(f[len("config_ids_"):-5])
+    return found
 
 
 def merge(typ, harvested, path):
@@ -119,14 +152,24 @@ def sync(harvest_folder=None, check=False, say=print):
     if not harvest_folder or not os.path.isdir(harvest_folder):
         raise SystemExit("no harvest folder: name one, or run quest-harvest-server.py with the add-on")
     report = {}
-    for typ in LISTS:
+    # config lists, then id-only types
+    by_lower = {t.lower(): t for t in LISTS}
+    types = list(LISTS) + [t for t in _id_types(harvest_folder) if t not in by_lower]
+    for typ in types:
         harvested = _harvest(harvest_folder, typ)
         if not harvested:
             continue
         for folder in folders():
-            path = _list_file(folder, typ)
+            path = _list_file(folder, typ) or _list_file_ci(folder, typ)
             if path is None:
-                continue
+                path = os.path.join(folder, "Vars - %s.csv" % ID_TYPE_NAMES.get(typ, typ))
+                if check:
+                    report[path] = ([(h["id"], h["configName"]) for h in harvested], [])
+                    say("%-34s %5d added (would be), a new list" % (os.path.basename(path), len(harvested)))
+                    continue
+                # a new list
+                with io.open(path, "w", encoding="utf-8", newline="") as fh:
+                    csv.writer(fh).writerow(["ID", "CONFIG_NAME"])
             head, rows, added, renamed = merge(typ, harvested, path)
             report[path] = (added, renamed)
             if (added or renamed) and not check:

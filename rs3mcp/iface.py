@@ -52,6 +52,35 @@ def _drawn_text(c):
     return _CACHE["text"]
 
 
+# id.Component names, read once per stubs update
+_NAMES = {}
+
+
+def _component_csv():
+    """The client api stubs' Component.csv: RS3MCP_STUBS, else runescape-api-stubs beside rs3cache."""
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    folder = os.environ.get("RS3MCP_STUBS") or os.path.join(os.path.dirname(root), "runescape-api-stubs")
+    return os.path.join(folder, "csvs", "Component.csv")
+
+
+def _constant(cid):
+    """`id.Component.NAME` for a packed id, the form a plugin pastes, or None when the stubs lack it."""
+    path = _component_csv()
+    stamp = os.path.getmtime(path) if os.path.exists(path) else 0
+    if _NAMES.get("stamp") != stamp:
+        names = {}
+        if stamp:
+            with open(path, encoding="utf-8") as fh:
+                for line in fh:
+                    packed, _, rest = line.partition(",")
+                    if packed.isdigit():
+                        names[int(packed)] = rest.split(",", 1)[0].strip()
+        _NAMES.clear()
+        _NAMES.update(stamp=stamp, names=names)
+    name = _NAMES["names"].get(cid)
+    return "id.Component." + name if name else None
+
+
 def _split(n):
     return n >> SHIFT, n & CHILD
 
@@ -69,8 +98,12 @@ def _brief(cid, d):
     Only the block belonging to its kind is opened, since the other nine are null by construction."""
     iface, comp = _split(cid)
     kind = _kind(d)
-    out = {"at": "%d:%d" % (iface, comp), "component": comp, "kind": kind,
-           "parent": None if d.get("parent") == ROOT else d.get("parent")}
+    out = {"at": "%d:%d" % (iface, comp), "component": comp, "id": cid}
+    const = _constant(cid)
+    if const:
+        out["constant"] = const
+    out["kind"] = kind
+    out["parent"] = None if d.get("parent") == ROOT else d.get("parent")
     if d.get("hidden"):
         out["hidden"] = True
     x, y = d.get("x"), d.get("y")
@@ -193,8 +226,12 @@ def tool_iface(args):
         for cid, name, drawn in _drawn_text(c):
             if needle in drawn.lower():
                 iface, comp = _split(cid)
-                hits.append({"at": "%d:%d" % (iface, comp), "interface": iface,
-                             "name": name, "text": drawn})
+                hit = {"at": "%d:%d" % (iface, comp), "interface": iface, "name": name, "id": cid}
+                const = _constant(cid)
+                if const:
+                    hit["constant"] = const
+                hit["text"] = drawn
+                hits.append(hit)
                 if len(hits) >= limit:
                     break
         live = ifacelive.find_text(needle, limit)
@@ -252,7 +289,9 @@ def tool_iface(args):
                     "note": "that interface exists but has no such component"}
         d = json.loads(r["data"])
         out = {"interface": iface, "name": name, "packedID": r["id"]}
-        out.update(_brief(r["id"], d))
+        brief = _brief(r["id"], d)
+        brief.pop("id")
+        out.update(brief)
         block = BLOCK.get(_kind(d))
         if block and d.get(block):
             out["detail"] = d[block]
@@ -282,7 +321,8 @@ def tool_iface(args):
            "children": comps[:limit],
            "truncated": ("%d of %d shown, raise limit" % (limit, len(comps))
                          if len(comps) > limit else None),
-           "note": "parent is the component this one hangs off, null for the root. Add "
+           "note": "parent is the component this one hangs off, null for the root. id is the "
+                   "packed component id and constant its id.Component name, ready to paste. Add "
                    "component= or ask by \"%d:n\" for one on its own." % iface}
     # a skeleton of the interface, not the screen
     if str(args.get("dump", "")).lower() in ("1", "true", "yes"):
@@ -314,8 +354,8 @@ def tool_iface(args):
 TOOLS = [
     {"name": "rs3_iface", "fn": tool_iface,
      "description": "Interfaces and their components, decoded. Splits a packed "
-                    "interface<<16|component id, lists a component's kind, parent, position and "
-                    "right click options, or searches by name. text= searches what is drawn on "
+                    "interface<<16|component id, lists a component's packed id, id.Component name, "
+                    "kind, parent, position and right click options, or searches by name. text= searches what is drawn on "
                     "screen, the fastest route from something visible to its id. "
                     "referencedByScripts names the clientscripts that build it.",
      "inputSchema": {"type": "object", "properties": {
