@@ -116,7 +116,7 @@ def _resources():
                 "api gotchas", "Where the typings are wrong",
                 "Every entry is something a running client did, with what was observed. When one "
                 "contradicts the typings, the observation wins.",
-                MD, lambda: tool_text("rs3_api_gotchas")),
+                MD, lambda: tool_text("rs3_api_gotchas", {"all": True})),
         },
         "templates": [
             ("rs3://docs/{page}", "client api docs",

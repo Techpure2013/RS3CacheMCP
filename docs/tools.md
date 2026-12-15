@@ -167,6 +167,7 @@ Everything known to be wrong or surprising about the RS client API: properties t
 | Argument | Type | | What |
 |---|---|---|---|
 | `subject` | string |  | filter, e.g. aabb, sprite, facing, crash |
+| `all` | boolean |  | every entry with its evidence |
 
 ### docs_check
 
