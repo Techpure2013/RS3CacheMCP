@@ -4810,7 +4810,8 @@ def test_protocol():
                         "params": {"name": "rs3_nothing", "arguments": {}}}),
             json.dumps({"jsonrpc": "2.0", "id": 3, "method": "resources/read",
                         "params": {"uri": "rs3://nothing"}})]
-    env = dict(os.environ, RS3MCP_ADDONS="none", RS3_MONITOR="off")
+    # short-lived shared server
+    env = dict(os.environ, RS3MCP_ADDONS="none", RS3_MONITOR="off", RS3MCP_IDLE="30")
     p = subprocess.run([sys.executable, os.path.join(ROOT, "rs3-mcp.py")], input="\n".join(sent) + "\n",
                        capture_output=True, text=True, timeout=120, env=env)
     got = [json.loads(line) for line in p.stdout.splitlines() if line.strip()]

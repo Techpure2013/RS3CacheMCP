@@ -176,8 +176,9 @@ def _count_moved():
     _GAME["moved"] = moved_since_build()
 
 
-def notice():
+def notice(shown=None):
     """A line for the AI to pass on, once each time it changes. None when there is nothing new.
+    shown is the last line one session was given; the shared server keeps one per session.
 
     Counting the moved groups reads every archive's index, about a second, so it runs beside the
     call and the next one says what it found. The client downloading groups as you play does not
@@ -193,9 +194,10 @@ def notice():
         said.append("the game updated since the database was built (%d groups moved), run rs3 rebuild, "
                     "which redoes only what moved" % _GAME["moved"])
     text = "; ".join(said) or None
-    if text == _SHOWN[0]:
+    shown = _SHOWN if shown is None else shown
+    if text == shown[0]:
         return None
-    _SHOWN[0] = text
+    shown[0] = text
     return text
 
 

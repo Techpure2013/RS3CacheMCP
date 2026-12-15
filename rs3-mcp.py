@@ -42,6 +42,15 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+# relay to the shared server
+if __name__ == "__main__" and len(sys.argv) == 1:
+    from rs3mcp import shared
+    shared.relay(os.path.abspath(__file__))
+# or be the shared server
+if __name__ == "__main__" and sys.argv[1:] == ["--shared"]:
+    from rs3mcp import shared
+    sys.exit(shared.daemon(os.path.abspath(__file__)))
+
 from rs3mcp import addons, common
 from rs3mcp import gateway
 from rs3mcp import howto
@@ -274,7 +283,7 @@ class UnknownTool(LookupError):
     """A tools/call naming no tool. -32602, a protocol error in the spec rather than isError."""
 
 
-def handle(req):
+def handle(req, shown=None):
     method = req.get("method")
     if method == "initialize":
         ver = (req.get("params") or {}).get("protocolVersion")
@@ -319,7 +328,7 @@ def handle(req):
         # No structuredContent. The spec makes it optional and it is the same bytes a second
         # time: measured at +11,904 tokens over ten real answers, for a copy nothing here reads.
         content = [{"type": "text", "text": text}]
-        said = updates.notice()
+        said = updates.notice(shown)
         if said:
             content.append({"type": "text", "text": "rs3cache notice, tell the user: " + said})
         return {"content": content}
@@ -438,33 +447,59 @@ def main():
     os.dup2(2, 1)
     sys.stdout = sys.stderr
 
-    from rs3mcp import bypass, journal, poollog, updates
+    def write(text):
+        wire.write(text)
+        wire.flush()
+
+    background()
+    converse(sys.stdin, write)
+
+
+def background():
+    """The monitor and the update check, once a server or shared world."""
+    from rs3mcp import bypass, journal
     journal.serve([{"name": t["name"], "set": toolset_of(t)} for t in TOOLS], bypass.advise)
     updates.start()
-    # apps other than Claude Code leave no transcript, so the pool reads what this server saw
-    log = poollog.Log()
 
-    for line in sys.stdin:
+
+def converse(lines, write):
+    """One app's JSON-RPC lines in, its answers out."""
+    session = Session()
+    for line in lines:
+        out = session.answer(line)
+        if out:
+            write(out)
+
+
+class Session:
+    """One app: its calls in the pool log and the update notice it last saw."""
+
+    def __init__(self):
+        from rs3mcp import poollog
+        self.log = poollog.Log()
+        self.shown = [None]
+
+    def answer(self, line):
+        """The reply to one JSON-RPC line, None when it wants none."""
         line = line.strip()
         if not line:
-            continue
+            return None
         try:
             req = json.loads(line)
         except ValueError:
-            wire.write(json.dumps({"jsonrpc": "2.0", "id": None, "error": {
-                "code": -32700, "message": "Parse error"}}, separators=WIRE) + "\n")
-            wire.flush()
-            continue
-        # notifications carry no id and must not be answered
+            return json.dumps({"jsonrpc": "2.0", "id": None, "error": {
+                "code": -32700, "message": "Parse error"}}, separators=WIRE) + "\n"
+        # notifications get no reply
         if "id" not in req:
-            continue
+            return None
+        log = self.log
         params = req.get("params") or {}
         if req.get("method") == "initialize":
             log.start(params.get("clientInfo"))
         call_id = log.call(params.get("name"), params.get("arguments")) \
             if req.get("method") == "tools/call" else None
         try:
-            body = {"jsonrpc": "2.0", "id": req["id"], "result": handle(req)}
+            body = {"jsonrpc": "2.0", "id": req["id"], "result": handle(req, self.shown)}
             if call_id:
                 got = body["result"]
                 log.result(call_id, "".join(c.get("text", "") for c in got.get("content") or []),
@@ -484,8 +519,7 @@ def main():
                     "error": {"code": -32603, "message": str(e)}}
         if call_id and "error" in body:
             log.result(call_id, body["error"]["message"], True)
-        wire.write(json.dumps(body, separators=WIRE) + "\n")
-        wire.flush()
+        return json.dumps(body, separators=WIRE) + "\n"
 
 
 if __name__ == "__main__":

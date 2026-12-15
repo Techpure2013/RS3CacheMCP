@@ -27,6 +27,8 @@ themselves, so set them before you open the app. If you set `RS3MCP_GAME_CACHE`,
 | `RS3_MONITOR_PORT` | the scrying pool's port. The default is 7331 |
 | `RS3MCP_USER` | your name on the scrying pool page |
 | `RS3MCP_CONTACT` | how the wiki can contact you. The wiki asks tools to include this |
+| `RS3MCP_SHARED` | `off` gives every app session its own server. Otherwise every session shares one server on a localhost port, live and beta settings included, and each session runs only a small relay, which starts that server when none is running. Needs Python 3.12's `_xxsubinterpreters`; without it each session gets its own server |
+| `RS3MCP_IDLE` | how many seconds the shared server keeps running after its last session closes. The default is 600. Relays asking for different times get different servers |
 | `NO_COLOR` | set to anything to turn off colour in `rs3` |
 
 ## Showing fewer tools

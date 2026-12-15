@@ -6,6 +6,17 @@
 version 2025-11-25, and the three before it), sending JSON-RPC messages through stdin and stdout.
 It has no `server/discover`, so apps on the 2026-07-28 spec fall back to the older handshake.
 
+**One server for every session.** What an app starts is a small relay (about 20 MB). It passes the
+app's messages to a shared server on a localhost port and starts that server if none is running, so
+the data loads once however many sessions are open. Live and beta share that server too: it loads
+the tools once for each set of settings, each in a Python subinterpreter of its own, because the
+tool modules fix their data paths when imported. A set costs about 15 MB before its first calls.
+The server exits ten minutes after its last session closes. When the code on disk is newer than a
+running server, the next relay replaces it, and every open session reconnects without noticing;
+only a call running at that moment comes back as an error to retry. Calls run one at a time across
+all sessions and both settings. `RS3MCP_SHARED=off` gives each session its own server again, and so
+does a Python without `_xxsubinterpreters` (3.13 renamed it). The code is `rs3mcp/shared.py`.
+
 It never changes your game data. The database is opened read-only, and `rs3_query` only accepts a
 single SELECT. Any tool that runs a program, saves a file or goes online is marked as doing so.
 
