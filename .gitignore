@@ -56,7 +56,6 @@
 /rs3api/docsverify.py
 /rs3api/breed/
 /rs3api/lessons/
-/rs3api/layout/
 /rs3api/test/
 
 __pycache__/
