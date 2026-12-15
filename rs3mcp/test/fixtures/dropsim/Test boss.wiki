@@ -1,0 +1,29 @@
+{{Infobox Monster
+|name = Test boss
+|id = 900003
+}}
+A made-up boss for the drop simulator's tests: drop piles, a pet with a threshold, and notes
+that name an earlier note instead of repeating it.
+
+==Drop mechanics==
+When defeated, the test boss drops three drop piles, one for each phase.
+
+==Drops==
+{{DropLogProject|jagex=yes}}
+===Pre-roll===
+{{DropsTableHead}}
+{{DropsLine|name=Boss staff|quantity=1|rarity=1/100|raritynotes={{DropNote|name=staff|1/100 per slot, or about 1/34 per kill.}}}}
+{{DropsLine|name=Boss pet stone|quantity=1|rarity=1/1000|altrarity=10/1000|altraritydash=yes|raritynotes={{DropNote|name=pet|1/1,000 per kill, with a [[Boss pets|threshold of 200]].}}}}
+{{DropsTableBottom}}
+===Main===
+{{DropsTableHead}}
+{{DropsLine|name=Coins|quantity=100|rarity=64/128}}
+{{DropsLine|name=Big bones|quantity=1|rarity=64/128}}
+{{DropsTableBottom}}
+===Tertiary===
+{{DropsTableHead}}
+{{DropsLine|name=Boss mask piece|quantity=1|rarity=1/500|raritynotes={{DropNote|Has a base drop rate of 1/500 (per loot pile), with a threshold of 100.}}}}
+{{DropsLine|name=Boss trinket|quantity=1|rarity=1/50|raritynotes={{DropNote|name=staff}}}}
+{{DropsLine|name=Boss badge|quantity=1|rarity=1/40|raritynotes={{DropNote|Each rewarded player has their own 1/40 chance, including players who receive a common pile.}}}}
+{{DropsTableBottom}}
+==Trivia==

@@ -1,0 +1,75 @@
+{{Infobox Monster
+|version1 = Normal
+|version2 = Hard Mode
+|name = Giant mole
+|level = 230
+|dropversion1 = Normal, Normal F2P
+|dropversion2 = Hard Mode, Hard Mode F2P
+|id1 = 18932, 18933
+|id2 = 18934, 18935
+}}
+Trimmed from the RuneScape Wiki's Giant Mole, CC BY-NC-SA 3.0; the Unique and F2P tables are made up for tests.
+
+==Drops==
+{{DropLogProject|jagex=yes}}
+
+===100%===
+{{DropsTableHead}}
+{{DropsLine|name=Big bones|quantity=1|rarity=Always}}
+{{DropsLine|name=Mole claw|quantity=1|rarity=Always}}
+{{DropsLine|name=Mole skin|quantity=3|rarity=Always}}
+{{DropsTableBottom}}
+
+===Drops - Normal mode, members===
+====Main====
+{{DropsTableHead|version=Normal}}
+{{DropsLine|name=Coins|quantity=12000-16000|rarity=18/128}}
+{{DropsLine|name=Coins|quantity=18500-23500|rarity=12/128}}
+{{DropsLine|name=Red dragonhide|quantity=3 (noted)|rarity=6/128}}
+{{DropsLine|name=Ranarr seed|quantity=1|rarity=14/128}}
+{{DropsLine|name=Grapevine seed|quantity=4|rarity=12/128}}
+{{DropsLine|name=Yew logs|quantity=30 (noted)|rarity=10/128}}
+{{DropsLine|name=Iron stone spirit|quantity=40|rarity=16/128}}
+{{DropsLine|name=Adamantite stone spirit|quantity=20|rarity=8/128}}
+{{DropsLine|name=Pure essence|quantity=600 (noted)|rarity=14/128}}
+{{DropsLine|name=Blood rune|quantity=60|rarity=14/128}}
+{{DropsLine|name=Mystic cloth|quantity=3 (noted)|rarity=4/128}}
+{{DropsTableBottom}}
+====Unique====
+{{DropsTableHead|version=Normal}}
+{{DropsLine|name=Clingy mole|quantity=1|rarity=1/50}}
+{{DropsLine|name=Dragon 2h sword|quantity=1|rarity=1/64}}
+{{DropsLine|name=Long, sharp claws|quantity=1|rarity=1/4}}
+{{DropsTableBottom}}
+
+===Drops - Normal mode, free-to-play===
+====Main====
+{{DropsTableHead|version=Normal F2P}}
+{{DropsLine|name=Coins|quantity=10000|rarity=64/128}}
+{{DropsLine|name=Yew logs|quantity=30 (noted)|rarity=64/128}}
+{{DropsTableBottom}}
+
+===Drops - Hard mode, members===
+====Main====
+{{DropsTableHead|version=Hard Mode}}
+{{DropsLine|name=Coins|quantity=17500-22500|rarity=18/128}}
+{{DropsLine|name=Coins|quantity=25000-31000|rarity=12/128}}
+{{DropsLine|name=Red dragonhide|quantity=6 (noted)|rarity=6/128}}
+{{DropsLine|name=Ranarr seed|quantity=2|rarity=14/128}}
+{{DropsLine|name=Grapevine seed|quantity=8|rarity=12/128}}
+{{DropsLine|name=Yew logs|quantity=40 (noted)|rarity=10/128}}
+{{DropsLine|name=Iron stone spirit|quantity=55|rarity=16/128}}
+{{DropsLine|name=Adamantite stone spirit|quantity=40|rarity=8/128}}
+{{DropsLine|name=Pure essence|quantity=900 (noted)|rarity=14/128}}
+{{DropsLine|name=Blood rune|quantity=90|rarity=14/128}}
+{{DropsLine|name=Mystic cloth|quantity=3 (noted)|rarity=4/128}}
+{{DropsTableBottom}}
+====Unique====
+{{DropsTableHead|version=Hard Mode}}
+{{DropsLine|name=Clingy mole|quantity=1|rarity=1/50}}
+{{DropsLine|name=Dragon 2h sword|quantity=1|rarity=1/64}}
+{{DropsLine|name=Long, sharp claws|quantity=1|rarity=1/4}}
+{{DropsLine|name=Curved bone|quantity=1|rarity=1/5000}}
+{{DropsTableBottom}}
+
+==Products==

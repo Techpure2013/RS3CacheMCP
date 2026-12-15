@@ -1,0 +1,12 @@
+<onlyinclude><includeonly><!--
+-->{{#vardefine:R|{{#expr:{{{G_chance|0}}}*(1/128) + {{{R_chance|0}}}}}}}<!--
+-->{{#vardefine:R_denom|{{#expr:64-4*{{min|{{max|{{{luck|0}}}-1|0}}|4}}}}}}<!--
+-->{{#vardefine:S|{{#expr:{{#var:R}}*(4/{{#var:R_denom}}) + {{{S_chance|0}}}}}}}<!--
+-->{{#vardefine:H|{{#expr:{{#var:S}}*(1/640)}}}}<!--
+-->1/{{#expr:1/(
+    {{{G_chance|0}}}*{{{G_weight|0}}}/128 +
+    {{#var:R}}*{{{R_weight|0}}}/{{#var:R_denom}} +
+    {{#var:S}}*{{{S_weight|0}}}/640 +
+    {{#var:H}}*{{{H_weight|0}}}/10
+) round 2}}</includeonly></onlyinclude>
+<noinclude>From the RuneScape Wiki's Template:CalculateRDTNaked, CC BY-NC-SA 3.0.</noinclude>

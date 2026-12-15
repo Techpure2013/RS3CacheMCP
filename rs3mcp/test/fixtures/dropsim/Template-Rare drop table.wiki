@@ -1,0 +1,9 @@
+<onlyinclude><includeonly>:{{#if:{{{1|}}}|There is a {{{1}}} chance of rolling the [[rare drop table]].|This entity rolls the [[rare drop table]].}}
+{{DropsTableHead|version={{{version|}}}|bucket={{{bucket|}}}}}
+{{#if:{{{1|}}}|<!--
+-->{{DropsLine|rdt=Yes|name=Uncut dragonstone|quantity=1|rarity={{CalculateRDTNaked|R_chance={{{1|}}}|R_weight=8}}|altraritydash=-|altrarity={{CalculateRDTNaked|R_chance={{{1|}}}|R_weight=8|luck=4}}|rolls={{{rolls|}}}|members=Yes}}
+{{DropsLine|rdt=Yes|name=Dragon helm|members=yes|quantity=1|rarity={{CalculateRDTNaked|R_chance={{{1|}}}|R_weight=2|S_chance={{{srdt|0}}}|S_weight=39}}|rolls={{{rolls|}}}}}
+{{DropsLine|rdt=Yes|name=Shield left half|members=yes|quantity=1|rarity={{CalculateRDTNaked|R_chance={{{1|}}}|S_chance={{{srdt|0}}}|S_weight=20}}|rolls={{{rolls|}}}}}|<!--
+-->{{DropsLine|rdt=Yes|name=Uncut dragonstone|quantity=1|rarity=Very rare|rolls={{{rolls|}}}|members=Yes}}}}
+{{DropsTableBottom}}</includeonly></onlyinclude>
+<noinclude>Trimmed from the RuneScape Wiki's Template:Rare drop table, CC BY-NC-SA 3.0.</noinclude>

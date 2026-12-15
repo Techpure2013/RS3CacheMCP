@@ -2,7 +2,7 @@
 
 [All docs](README.md) › Using it
 
-Every tool, in 6 groups. There are 30 in all. AI apps and the `rs3` command use the same tools. Apps see the full name, like `rs3_lookup`. In `rs3` you can leave off the `rs3_`.
+Every tool, in 6 groups. There are 31 in all. AI apps and the `rs3` command use the same tools. Apps see the full name, like `rs3_lookup`. In `rs3` you can leave off the `rs3_`.
 
 This page is written automatically by `rs3 docs`, so don't edit it by hand.
 
@@ -11,7 +11,7 @@ Every tool also takes `pick`, to get just one part of an answer (`pick=counts.np
 | Group | Tools |
 |---|---|
 | [cache](#cache) | [cache_diff](#cache_diff), [family](#family), [lookup](#lookup), [query](#query), [schema](#schema), [sprite](#sprite), [trace](#trace) |
-| [docs](#docs) | [api](#api), [api_gotchas](#api_gotchas), [docs_check](#docs_check), [wiki](#wiki) |
+| [docs](#docs) | [api](#api), [api_gotchas](#api_gotchas), [docs_check](#docs_check), [dropsim](#dropsim), [wiki](#wiki) |
 | [game](#game) | [dbtable](#dbtable), [iface](#iface), [var](#var) |
 | [lua](#lua) | [lab_query](#lab_query), [lab_run](#lab_run), [lsp](#lsp), [lua](#lua-1), [lua_ast](#lua_ast), [lua_check](#lua_check), [lua_example](#lua_example), [plugin_lint](#plugin_lint) |
 | [meta](#meta) | [collision](#collision), [collision_export](#collision_export), [drift](#drift), [research](#research), [transport_candidates](#transport_candidates) |
@@ -179,6 +179,33 @@ Check the local docs mirror against the typings: which identifiers a page names 
 |---|---|---|---|
 | `page` | string |  | part of a page name, e.g. npclist |
 
+### dropsim
+
+`rs3_dropsim`, reads only, reaches the network.
+
+How lucky drops are against the wiki's drop rates: a monster's wiki table rolled against a Drop Log save, per item and overall, with the kill each drop landed on. A save with no monster gives the whole log's rare-drop rate. kills= simulates instead; room= pools a boss with its guards.
+
+| Argument | Type | | What |
+|---|---|---|---|
+| `monster` | string |  | wiki page, e.g. Giant Mole |
+| `kills` | integer |  |  |
+| `save` | string |  | PluginData.db path |
+| `character` | string |  |  |
+| `npc` | integer |  | picks the version, or a same-name NPC the page doesn't list |
+| `version` | string |  | e.g. Hard Mode |
+| `f2p` | boolean |  |  |
+| `room` | array |  | other monsters killed in the same fight, e.g. a boss's guards: their wiki pages, pooled with this one |
+| `players` | integer |  | for the luck %, default 10000 |
+| `seed` | integer |  |  |
+| `report` | boolean |  | add markdown |
+
+```
+rs3 dropsim monster="Giant Mole" kills=1000
+rs3 dropsim monster="Abyssal demon" character="my name"
+```
+
+Over MCP: `{"name": "rs3_dropsim", "arguments": {"monster": "Giant Mole", "kills": 1000}}`
+
 ### wiki
 
 `rs3_wiki`, reads only, reaches the network.
@@ -229,7 +256,7 @@ Over MCP: `{"name": "rs3_dbtable", "arguments": {"search": "ACHIEVEMENT"}}`
 
 `rs3_iface`, reads only.
 
-Interfaces and their components, decoded. Splits a packed interface<<16|component id, lists a component's kind, parent, position and right click options, or searches by name. text= searches what is drawn on screen, the fastest route from something visible to its id. referencedByScripts names the clientscripts that build it.
+Interfaces and their components, decoded. Splits a packed interface<<16|component id, lists a component's packed id, id.Component name, kind, parent, position and right click options, or searches by name. text= searches what is drawn on screen, the fastest route from something visible to its id. referencedByScripts names the clientscripts that build it.
 
 | Argument | Type | | What |
 |---|---|---|---|
@@ -237,6 +264,7 @@ Interfaces and their components, decoded. Splits a packed interface<<16|componen
 | `name` | string |  | interface name, exact or partial |
 | `search` | string |  | list interfaces whose name contains this |
 | `text` | string |  | find components drawing this text |
+| `dump` | boolean |  | with id=, ask the running client for a fresh dump through the relay and wait for it, instead of reading whatever was taken before |
 | `limit` | integer |  | max components or hits, default 80 |
 
 ```
@@ -315,7 +343,7 @@ Over MCP: `{"name": "rs3_lab_run", "arguments": {"path": "C:/Users/you/RS3Plugin
 
 `rs3_lsp`, writes or runs something, from the rs3api add-on.
 
-What the language server says about a lua file, folder or workspace: fields that do not exist, nils never checked, unused locals. The half luac cannot see. Reports at Hint, because every higher level drops rows the editor shows and still returns a number that reads as an answer.
+What the language server says about a lua file, folder or workspace: fields that do not exist, nils never checked, unused locals. The half luac cannot see. Reports at Hint, because every higher level drops rows the editor shows and still returns a number that reads as an answer. A path inside a plugin checks only that plugin, with the project's .luarc.json.
 
 | Argument | Type | | What |
 |---|---|---|---|
@@ -514,7 +542,7 @@ Over MCP: `{"name": "rs3_transport_candidates", "arguments": {"square_x": 50, "s
 
 `rs3_script`, reads only.
 
-Search the 21,101 decompiled clientscripts for a pattern, with surrounding lines. These settle what the cache cannot: what writes a varbit, what reads it, what a value means. About a second. rs3_script_read takes the id this returns; rs3_script_refs goes the other way, from a varbit or item id.
+Search the 21,780 decompiled clientscripts for a pattern, with surrounding lines. These settle what the cache cannot: what writes a varbit, what reads it, what a value means. About a second. rs3_script_read takes the id this returns; rs3_script_refs goes the other way, from a varbit or item id.
 
 | Argument | Type | | What |
 |---|---|---|---|

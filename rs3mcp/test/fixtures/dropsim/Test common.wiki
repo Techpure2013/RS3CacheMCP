@@ -1,0 +1,19 @@
+{{Infobox Monster
+|name = Test common
+|id = 900005
+}}
+A made-up monster for the drop simulator's tests: a common table written with two denominators and
+a triskelion slot, which together add up to one roll.
+
+==Drops==
+{{DropLogProject|jagex=yes}}
+===Main drop===
+====Common====
+{{DropsTableHead}}
+{{DropsLine|name=Raw rocktail|quantity=105-165 (noted)|rarity=7/11}}
+{{DropsLine|name=Torstol seed|quantity=4-10|rarity=2/11}}
+{{DropsLine|name=Primal stone spirit|quantity=23-33|rarity=1/22}}
+{{DropsLine|name=Eternal magic wood spirit|quantity=26-36|rarity=1/22}}
+{{DropsLineTriskelion|rarity=1/11}}
+{{DropsTableBottom}}
+==Trivia==

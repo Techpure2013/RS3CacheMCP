@@ -1303,6 +1303,7 @@ FIND_TASKS = [
     ("decompiled clientscript source", ("rs3_script", "rs3_script_read")),
     ("type errors from the language server", ("rs3_lsp",)), ("record a settled decision", ("rs3_library_add",)),
     ("npcs and locs a quest uses", ("rs3_quest_entities",)),
+    ("how lucky are my drops against the wiki drop rates", ("rs3_dropsim",)),
 ]
 
 
@@ -1972,6 +1973,879 @@ def test_docs():
     check("docs: every runnable script is on the commands page", unlisted, [])
 
 
+def _dropsim_pages():
+    """The drop simulator's wiki fixtures, title -> source. A file name's Template- is Template:."""
+    folder = os.path.join(FIX, "dropsim")
+    out = {}
+    for f in sorted(os.listdir(folder)):
+        if f.endswith(".wiki"):
+            with io.open(os.path.join(folder, f), encoding="utf-8") as fh:
+                out[f[:-5].replace("Template-", "Template:", 1)] = fh.read()
+    return out
+
+
+def test_wikiexpand():
+    """The wiki's parser functions the way MediaWiki works them, and the drop-table templates through them.
+
+    A shared drop table's rate is a formula, and #expr's precedences are its own: unary minus binds
+    tighter than ^, and ^ goes left to right. Getting one wrong moves a rate without any error.
+    """
+    from rs3mcp import wikiexpand as wx
+    ex = wx.expand
+    check("wikiexpand: the effigy formula at level 98", ex("{{#expr: floor(45000000/floor(98/2)^2)}}"), "18742")
+    check("wikiexpand: unary minus binds tighter than ^, and ^ goes left to right",
+          [ex("{{#expr:-2^2}}"), ex("{{#expr:2^3^2}}")], ["4", "64"])
+    check("wikiexpand: mod truncates, round goes half away from zero, floor binds tighter than +",
+          [ex("{{#expr:-7 mod 3}}"), ex("{{#expr:2.5 round 0}}"), ex("{{#expr:1/3 round 2}}"),
+           ex("{{#expr:floor 2.7 + 1}}")], ["-1", "3", "0.33", "3"])
+    check("wikiexpand: comparisons and logic give 1 or 0",
+          [ex("{{#expr:1 = 1 and 2 > 1}}"), ex("{{#expr:not 0}}"), ex("{{#expr:3 <> 3 or 0}}")], ["1", "1", "0"])
+    check("wikiexpand: #if on a parameter, unset and set",
+          [ex("{{#if:{{{x|}}}|set|unset}}"), ex("{{#if:{{{x|}}}|set|unset}}", {"x": "1"})], ["unset", "set"])
+    check("wikiexpand: #ifeq compares numbers as numbers", ex("{{#ifeq: 01 | 1 | yes | no}}"), "yes")
+    check("wikiexpand: #switch falls through, and an unnamed last argument is the default",
+          [ex("{{#switch: b | a = 1 | b | c = 3 | #default = 9}}"), ex("{{#switch: z | a = 1 | 9}}"),
+           ex("{{#switch: z | a = 1 | #default = 7}}")], ["3", "9", "7"])
+    check("wikiexpand: #vardefine and #var share one store, and #var has a default",
+          [ex("{{#vardefine:v|5}}{{#expr:{{#var:v}}*2}}"), ex("{{#var:w|7}}")], ["10", "7"])
+    check("wikiexpand: {{max}} and {{min}} work each argument out as Module:MinMax does",
+          [ex("{{max|50|10000-98}}"), ex("{{min|1,500|x|200}}")], ["9902", "200"])
+    check("wikiexpand: a parameter's default, and one with none left as written",
+          [ex("{{{a|{{{b|2}}}}}}"), ex("{{{c}}}")], ["2", "{{{c}}}"])
+    check("wikiexpand: any other template stays as text with its arguments expanded",
+          ex("{{DropNote|{{{n|x}}}}}"), "{{DropNote|x}}")
+    check("wikiexpand: the case magic words", [ex("{{lc:YES}}"), ex("{{ucfirst:yes}}")], ["yes", "Yes"])
+    check("wikiexpand: Title case as Module:Title case does it, small words lower past the first",
+          [ex("{{Title case|zamorak}}"), ex("{{#invoke:Title case|title|THE god of WAR}}"), ex("{{Title case|}}")],
+          ["Zamorak", "The God of War", ""])
+    refused = []
+    for src in ("{{#invoke:Foo|bar}}", "{{#expr:1/0}}", "{{#time:Y}}", "{{#expr: 1 +}}", "{{{{x}}}}"):
+        try:
+            ex(src)
+        except wx.Unworkable:
+            refused.append(src)
+    check("wikiexpand: what it can't work out it says so rather than guessing", len(refused), 5)
+
+    pages = _dropsim_pages()
+    effigy = wx.expand_call("{{DropsLineEffigy|level=98}}", pages.get)
+    check("wikiexpand: DropsLineEffigy at level 98, its rate and its tier 3 luck rate",
+          ("|rarity=1/18742|" in effigy, "|altrarity=1/93710|" in effigy), (True, True))
+    check("wikiexpand: DropsLineMimic's rolls fall inside its #expr, as on the wiki",
+          "|rarity=1/9902|" in wx.expand_call("{{DropsLineMimic|level=98}}", pages.get), True)
+    rdt = wx.expand_call("{{Rare drop table|1/150}}", pages.get)
+    check("wikiexpand: rare drop table lines through CalculateRDTNaked",
+          ("|rarity=1/1200|" in rdt, "|rarity=1/4278.55|" in rdt, "|rarity=1/76800|" in rdt, "Very rare" in rdt),
+          (True, True, True, False))
+    charms = wx.expand_call("{{CharmDropTable|gold=89.579/1000|blue=8.958/1000}}", pages.get)
+    check("wikiexpand: charm rates through CharmSF as written, unset charms left out",
+          ("|rarity=89.579/1000|" in charms, "Green charm" in charms), (True, False))
+
+
+def test_wikidrops():
+    """A page's drop table as rolls: the main roll, the pre-roll ahead of it, shared tables worked
+    out, versions picked by NPC id. The chances are worked by hand from the fixtures' rates."""
+    from fractions import Fraction
+    from rs3mcp import wikidrops as wd
+    split = "==Drops (normal mode)==\nA\n===Other===\nB\n==Money making guide==\nC\n==Drops (hard mode)==\nD\n==History==\nE"
+    check("wikidrops: a boss page's drops split by mode are all read, and nothing else",
+          [w for w in "ABCDE" if w in wd.drops_section(split)], ["A", "B", "D"])
+    by_level = ("{{Infobox Monster|name=Bug|id=1}}\n==Level 6 drops==\n{{DropsTableHead|version=Level 6}}\n"
+                "{{DropsLine|name=Earth rune|quantity=6|rarity=2/128}}\n{{DropsTableBottom}}\n"
+                "==Level 11 drops==\n{{DropsTableHead|version=Level 11}}\n"
+                "{{DropsLine|name=Water rune|quantity=8|rarity=5/128}}\n{{DropsTableBottom}}\n"
+                "==Drop mechanics==\n{{DropsLine|name=Fake|quantity=1|rarity=1/2}}\n")
+    check("wikidrops: drops headed per version, as ==Level 6 drops==, are read under their version, "
+          "and a ==Drop mechanics== section isn't",
+          [(l["item"], l["version"]) for l in wd.page_model("Bug", {"Bug": by_level}.get)["lines"]],
+          [("Earth rune", "Level 6"), ("Water rune", "Level 11")])
+    check("wikidrops: beside ==Drops==, an ==Other drops== section is not read as a version of its own",
+          [w for w in "ABC" if w in wd.drops_section("==Drops==\nA\n==Other drops==\nB\n==Trivia==\nC")], ["A"])
+    note = ("{{Infobox Monster|name=Note|id=1}}\n==Drops==\n===Main===\n{{DropsTableHead}}\n"
+            "{{DropsLine|name=Hum|quantity=1|rarity=1/50<!--1/320|altrarity=1/315-->}}\n"
+            "<!--{{DropsLine|name=Old drop|quantity=1|rarity=1/10}}-->\n{{DropsTableBottom}}\n")
+    check("wikidrops: a <!-- --> comment is gone before a line is split, so its | doesn't cut the rate, "
+          "and a line commented out isn't read",
+          [(l["item"], l["rarity"], l["alt"]) for l in wd.page_model("Note", {"Note": note}.get)["lines"]],
+          [("Hum", "1/50", {})])
+    pointer = ("{{Infobox Monster|name=Pointer|id=1}}\n==Drops==\n===Tertiary===\n{{DropsTableHead}}\n"
+               "{{DropsLine|name=Rare drop table|quantity=1|rarity=1/150}}\n{{DropsTableBottom}}\n")
+    fixtures = dict(_dropsim_pages(), Pointer=pointer, Both=pointer + "===Rare drop table===\n{{Rare drop table|1/150}}\n")
+    alone, both = wd.page_model("Pointer", fixtures.get)["lines"], wd.page_model("Both", fixtures.get)["lines"]
+    rdt = lambda lines: sorted((l["item"], l["rarity"]) for l in lines if l["rdt"])
+    check("wikidrops: a line naming the rare drop table holds its slot as Nothing, never an item, and the table "
+          "is read off it, once, when the page doesn't list the table itself",
+          ([l["item"] for l in alone if not l["rdt"]], [l["item"] for l in both if not l["rdt"]],
+           rdt(alone), rdt(both)),
+          (["Nothing"], ["Nothing"], [("Dragon helm", "1/4278.55"), ("Shield left half", "1/76800"),
+                                      ("Uncut dragonstone", "1/1200")],
+           [("Dragon helm", "1/4278.55"), ("Shield left half", "1/76800"), ("Uncut dragonstone", "1/1200")]))
+    body = ("{{DropLogProject|kills=%d}}\n===100%%===\n{{DropsTableHead}}\n"
+            "{{DropsLine|name=Ashes|quantity=1|rarity=Always}}\n{{DropsTableBottom}}\n===Other===\n"
+            "{{DropsTableHead|version=%s}}\n{{DropsLine|name=Coins|quantity=1|rarity=%s}}\n{{DropsTableBottom}}\n")
+    boss = ("{{Infobox Monster|name=Boss|version1=Normal|version2=Hard mode|id1=1|id2=2}}\n"
+            "==Drops (normal mode)==\n" + body % (900, "Normal mode", "1/2") +
+            "==Drops (hard mode)==\n" + body % (100, "Hard mode", "1/4") + "==History==\n")
+    split_model = wd.page_model("Boss", {"Boss": boss}.get)
+    hard = wd.lines_for(split_model, "Hard mode")
+    check("wikidrops: a mode section's untagged tables are that mode's, its estimate its own",
+          (sorted((l["item"], l["rarity"]) for l in hard), wd.rates_for(split_model, "Hard mode"),
+           wd.rates_for(split_model, "Normal mode")),
+          ([("Ashes", "Always"), ("Coins", "1/4")], {"from": "estimate", "kills": 100},
+           {"from": "estimate", "kills": 900}))
+    boss = wd.page_model("Test boss", _dropsim_pages().get)
+    by = {l["item"]: l for l in boss["lines"]}
+    check("wikidrops: drop piles off the page's own words, each line per pile or per kill, and pet thresholds",
+          (boss["piles"], "three drop piles" in boss["pilesFrom"],
+           {k: (l["piles"], l["threshold"]) for k, l in sorted(by.items())}),
+          (3, True, {"Big bones": (3, None), "Boss badge": (1, None), "Boss mask piece": (3, 100),
+                     "Boss pet stone": (1, 200), "Boss staff": (3, None), "Boss trinket": (3, None), "Coins": (3, None)}))
+    check("wikidrops: a note that only names an earlier note gets its words",
+          by["Boss trinket"]["notes"], ["1/100 per slot, or about 1/34 per kill."])
+    bg, _ = wd.groups(boss["lines"])
+    bl = boss["lines"]
+    check("wikidrops: a per-kill line leaves the pile's pre-roll and rolls alone",
+          sorted((g["kind"], tuple(bl[i]["item"] for i in g["lines"])) for g in bg if g["kind"] != "single"),
+          [("main", ("Coins", "Big bones")), ("preroll", ("Boss staff",))])
+    bc = wd.item_chances(bl, bg)
+    piled = lambda p: round(1e12 * (1 - (1 - p) ** 3))
+    check("wikidrops: per kill, a per-pile chance over 3 piles and a per-kill one as written",
+          [round(1e12 * bc[k]) for k in ("boss staff", "coins", "boss trinket", "boss pet stone", "boss badge")],
+          [piled(0.01), piled(0.5 * 0.99), piled(0.02), round(1e12 * 0.001), round(1e12 / 40)])
+    common = wd.page_model("Test common", _dropsim_pages().get)
+    cl = common["lines"]
+    cg, _ = wd.groups(cl)
+    cc = wd.item_chances(cl, cg)
+    frags = [l for l in cl if l["item"].startswith("Crystal triskelion")]
+    check("wikidrops: a common table in 22nds and 11ths with a triskelion slot is one roll adding up to 1, "
+          "and the slot gives its fragments in order, a third of its rate each",
+          ([(g["kind"], len(g["lines"])) for g in cg], len({l["order"] for l in frags}), frags[0]["order"] is not None,
+           round(cc["crystal triskelion fragment 1"] * 33, 12), round(cc["raw rocktail"] * 11, 12)),
+          ([("main", 7)], 1, True, 1.0, 7.0))
+    check("wikidrops: rarities as fractions, words as nothing",
+          [wd.rate("Always"), wd.rate("14/128"), wd.rate("1/6,104"), wd.rate("2.5%"), wd.rate("Rare")],
+          [Fraction(1), Fraction(7, 64), Fraction(1, 6104), Fraction(1, 40), None])
+    check("wikidrops: quantities, noted or not",
+          [wd.quantity("600 (noted)"), wd.quantity("12,000-16,000"), wd.quantity("3;5"), wd.quantity("")],
+          [(600.0, 600.0, True), (12000.0, 16000.0, False), (3.0, 5.0, False), (None, None, False)])
+
+    pages = _dropsim_pages()
+    demon = wd.page_model("Abyssal demon", pages.get)
+    lines = wd.lines_for(demon, "")
+    grps, faults = wd.groups(lines)
+    kinds = {g["kind"]: g for g in grps if g["kind"] != "single"}
+    main = kinds["main"]["lines"]
+    check("wikidrops: Abyssal demon's main table is one roll of 128/128",
+          (len(main), sum(lines[i]["p"] for i in main), faults), (15, Fraction(1), []))
+    check("wikidrops: the pre-roll comes first, in page order",
+          [lines[i]["item"] for i in kinds["preroll"]["lines"]], ["Abyssal wand", "Abyssal orb", "Abyssal whip"])
+    check("wikidrops: the charms are one roll, the triskelions one, the spirit gems one",
+          sorted(len(g["lines"]) for g in grps if g["kind"] == "table"), [3, 3, 4])
+    chances = wd.item_chances(lines, grps)
+    pre_miss = (1 - 1 / 6104) ** 2 * (1 - 1 / 1024)
+    near = lambda v: round(v * 1e12)
+    check("wikidrops: a whip only when wand and orb both missed",
+          near(chances["abyssal whip"]), near((1 - 1 / 6104) ** 2 / 1024))
+    check("wikidrops: a main table item, scaled by the pre-roll's miss",
+          near(chances["shark"]), near(14 / 128 * pre_miss))
+    check("wikidrops: shared tables worked out: effigy, mimic, bone fragments, a charm",
+          [near(chances[k]) for k in ("starved ancient effigy", "mimic kill token", "bone fragments", "gold charm")],
+          [near(1 / 18742), near(1 / 9902), near(85 / 150), near(89.579 / 1000)])
+    check("wikidrops: the rare drop table, scaled by the pre-roll like the main table",
+          near(chances["shield left half"]), near(pre_miss / 76800))
+    check("wikidrops: an item on two rolls is 1 minus both misses",
+          near(chances["uncut dragonstone"]), near(1 - (1 - 2 / 128 * pre_miss) * (1 - pre_miss / 1200)))
+    check("wikidrops: the Wilderness table is listed, not rolled, and Jagex gave the rates",
+          ([t["table"] for t in demon["notRolled"]], demon["rates"]),
+          (["Wilderness shared loot table"], {"from": "Jagex"}))
+    check("wikidrops: a line's condition comes with it",
+          [l["notes"] for l in lines if l["item"] == "Bone fragments"],
+          [["Only dropped during a Slayer assignment given by the Raptor."]])
+
+    mole = wd.page_model("Giant Mole", pages.get)
+    check("wikidrops: the NPC id picks the version, members unless F2P is asked",
+          [wd.choose(mole, npc=18934)[0], wd.choose(mole, npc=18932)[0],
+           wd.choose(mole, npc=18932, f2p=True)[0], wd.choose(mole, version="hard mode")[0]],
+          ["Hard Mode", "Normal", "Normal F2P", "Hard Mode"])
+    check("wikidrops: an NPC id not on the page says which are",
+          wd.choose(mole, npc=1)[2], "npc 1 is not on this page; its ids are 18932, 18933, 18934, 18935")
+    hm = wd.lines_for(mole, "Hard Mode")
+    g, _ = wd.groups(hm)
+    mains = [hm[i] for x in g if x["kind"] == "main" for i in x["lines"]]
+    always = sorted(hm[i]["item"] for x in g if x["kind"] == "always" for i in x["lines"])
+    check("wikidrops: Hard Mode's own main roll, with the 100% lines every version has",
+          (len(mains), sum(l["p"] for l in mains), always), (11, Fraction(1), ["Big bones", "Mole claw", "Mole skin"]))
+    check("wikidrops: the kills a version's NPC ids roll",
+          [wd.npcs_for(mole, "Hard Mode"), wd.npcs_for(demon, "")], [[18934, 18935], [1615, 29342]])
+    shared = {"npcs": {82: ["1"], 4696: ["4"], 4697: ["5"]},
+              "lines": [{"version": "", "item": "Ashes"}, {"version": "5", "item": "Horn"}]}
+    check("wikidrops: an NPC whose version has no lines of its own rolls the shared table, with every id that does",
+          [wd.choose(shared, npc=4696)[:2], wd.npcs_for(shared, "4"), wd.npcs_for(shared, "5"),
+           [line["item"] for line in wd.lines_for(shared, "4")]],
+          [("4", "npc 4696, on the shared table"), [82, 4696], [4697], ["Ashes"]])
+
+    pages["Estimate rat"] = ("{{Infobox Monster|name=Estimate rat|id=900003}}\n==Drops==\n===Other===\n"
+                             "{{DropsTableHead}}\n{{DropsLine|name=Body rune|quantity=7|rarity=1/11}}\n"
+                             "{{DropsLine|name=Coins|quantity=5|rarity=1/11}}\n{{DropsTableBottom}}\n==Products==\n")
+    guessed = wd.lines_for(wd.page_model("Estimate rat", pages.get), "")
+    check("wikidrops: lines written 1 in N share no roll (bogolin's body rune and coins land together at "
+          "the independent rate on a real save)", [g["kind"] for g in wd.groups(guessed)[0]], ["single", "single"])
+
+    # a herb table, as strykewyrms call it
+    pages["Herb rat"] = ("{{Infobox Monster|name=Herb rat|id=900002}}\n==Drops==\n===Herbs===\n"
+                         "{{HerbDropTableIntro|12/101}}\n{{DropsTableHead}}\n{{HerbDropTable|12/101}}\n"
+                         "{{DropsTableBottom}}\n==Products==\n")
+    herbs = wd.page_model("Herb rat", pages.get)
+    hl = wd.lines_for(herbs, "")
+    rates = {l["item"]: l["rarity"] for l in hl}
+    check("wikidrops: a ...DropTable template is read, its intro skipped, its herbs one roll",
+          (len(hl), rates["Grimy guam"], rates["Grimy dwarf weed"], herbs["unread"],
+           [g["kind"] for g in wd.groups(hl)[0]]),
+          (11, "1/33.7", "1/359.1", [], ["table"]))
+
+
+def test_dropguess():
+    """A worded line's rate, from the rated page sharing the most items, inside the word's band.
+
+    Old boss shares gem, sword and coins with New boss, Other only gem and sword, so Old boss's
+    rates win where they fit the word. Its 1/20 gem is Uncommon, so the Common gem is Other's 1/10;
+    Other's 1/50 sword is outside Rare, so the sword is Old boss's 1/100. The relic is rated
+    nowhere and takes the Very rare median."""
+    from fractions import Fraction
+    from rs3mcp import dropguess, wikidrops as wd
+    idx = dropguess.index([("Old boss", "Gem", Fraction(1, 20)), ("Old boss", "Coins", Fraction(1, 2)),
+                           ("Old boss", "Sword", Fraction(1, 100)), ("Other", "Gem", Fraction(1, 10)),
+                           ("Other", "Sword", Fraction(1, 50)), ("New boss", "Gem", Fraction(1, 2))])
+    lines = [{"item": "Gem", "rarity": "Common", "p": None}, {"item": "Sword", "rarity": "rare", "p": None},
+             {"item": "Relic", "rarity": "Very rare", "p": None}, {"item": "Coins", "rarity": "1/2", "p": Fraction(1, 2)},
+             {"item": "Key", "rarity": "Unknown", "p": None}]
+    dropguess.fill("New boss", lines, idx)
+    check("dropguess: nearest page in band, else the band's median; Unknown stays unrated",
+          [(l["p"], l.get("guess")) for l in lines],
+          [(Fraction(1, 10), "as on Other, sharing 2 items"), (Fraction(1, 100), "as on Old boss, sharing 3 items"),
+           (Fraction(1, 9952), "the Very rare median"), (Fraction(1, 2), None), (None, None)])
+    pages = _dropsim_pages()
+    pages["Word rat"] = ("{{Infobox Monster|name=Word rat|id=900006}}\n==Drops==\n===Main===\n"
+                         "{{DropsTableHead}}\n{{DropsLine|name=Test rat tooth|quantity=1|rarity=7/8}}\n"
+                         "{{DropsLine|name=Test rat tail|quantity=1|rarity=1/8}}\n"
+                         "{{DropsLine|name=Test rat crown|quantity=1|rarity=Rare}}\n{{DropsTableBottom}}\n")
+    rat = wd.lines_for(wd.page_model("Word rat", pages.get), "")
+    grps, _ = wd.groups(rat)
+    check("dropguess: a guessed line rolls alone and the rated lines keep their one roll",
+          sorted((g["kind"], [rat[i]["item"] for i in g["lines"]]) for g in grps),
+          [("main", ["Test rat tooth", "Test rat tail"]), ("single", ["Test rat crown"])])
+
+
+def test_dropstats():
+    """The exact intervals and tests, against values from exact sums and the standard tables."""
+    from rs3mcp import dropstats as ds
+    r4 = lambda pair: [round(x, 4) for x in pair]
+    brute = lambda k, p, step, piles=1: __import__("math").prod(
+        (1 - min(1 + (j - 1) // step, 10) * p) ** piles for j in range(1, k + 1))
+    first_half = next(k for k in range(1, 5000) if 1 - brute(k, 0.001, 200) >= 0.5)
+    check("dropstats: a pet's threshold, its chance up a step every 200 kills to 10 steps, none by a kill and half by",
+          [round(ds.rising_none(k, 0.001, 200) * 1e12) for k in (1, 200, 201, 2500)] +
+          [round(ds.rising_none(900, 1 / 3000, 500, piles=3) * 1e12), ds.rising_kills_for(0.5, 0.001, 200)],
+          [round(brute(k, 0.001, 200) * 1e12) for k in (1, 200, 201, 2500)] +
+          [round(brute(900, 1 / 3000, 500, piles=3) * 1e12), first_half])
+    seen = 0.6 * (1 - 0.2 ** 2 * (1 - 0.5 * 0.8))
+    check("dropstats: piles on 60% of kills, 2 or 3 at a time, come back out of their mean and the kills an "
+          "every-pile 4/5 item came on; even and fully bunched piles sit at the ends",
+          [r4(ds.bunching(1.5, seen, 0.8, 5)), r4(ds.bunching(1.5, 0.95, 0.8, 5)), r4(ds.bunching(1.5, 0.1, 0.8, 5)),
+           r4(ds.bunching(0.4, 0.32, 0.8, 5))],
+          [[0.6, 2.5], [1.0, 1.5], [0.3, 5.0], [0.4, 1.0]])
+    check("dropstats: Clopper-Pearson for none, all and half of ten",
+          [r4(ds.clopper_pearson(0, 10)), r4(ds.clopper_pearson(10, 10)), r4(ds.clopper_pearson(5, 10))],
+          [[0.0, 0.3085], [0.6915, 1.0], [0.1871, 0.8129]])
+    check("dropstats: the two-sided test, nothing in ten at a half", round(ds.two_sided(0, 10, 0.5), 6), 0.001953)
+    check("dropstats: the two-sided test, 20 in 1000 at 1/100", round(ds.two_sided(20, 1000, 0.01), 6), 0.006577)
+    check("dropstats: Garwood's interval for none and for five",
+          [r4(ds.garwood(0)), r4(ds.garwood(5))], [[0.0, 3.6889], [1.6235, 11.6683]])
+    check("dropstats: Holm's adjustment", [round(x, 6) for x in ds.holm([0.01, 0.04, 0.03])], [0.03, 0.06, 0.06])
+    check("dropstats: binomial quantiles", [ds.binom_quantile(0.05, 100, 0.5), ds.binom_quantile(0.95, 100, 0.5),
+                                            ds.binom_quantile(0.05, 1000, 0.01), ds.binom_quantile(0.95, 1000, 0.01)],
+          [42, 58, 5, 15])
+    check("dropstats: the kill by which half and nine in ten have a 1/128",
+          [ds.kills_for(0.5, 1 / 128), ds.kills_for(0.9, 1 / 128)], [89, 294])
+    check("dropstats: shares for a 1/64 on kill 32, a gap of 24 and a dry run of 944",
+          [round(ds.share_by(32, 1 / 64), 6), round(ds.gap_share(24, 1 / 64), 6), round(ds.dry_share(944, 1 / 64) * 1e7, 4)],
+          [0.395859, 0.696135, 3.4961])
+    check("dropstats: kills to tell: none yet at 1/100 needs 368, the expected rate never tells",
+          [ds.kills_to_tell(0, 0, 0.01), ds.kills_to_tell(10, 1000, 0.01)], [368, None])
+
+
+def _plugin_store(path, rows):
+    """A PluginData.db holding these (plugin, key, value) rows, saved the way the client saves them:
+    every table a {key, value} pair list, every number a float, a NUL on the end."""
+    import sqlite3
+
+    def pairs(v):
+        if isinstance(v, dict):
+            return [{"key": k, "value": pairs(x)} for k, x in v.items()]
+        if isinstance(v, list):
+            return [{"key": i + 1, "value": pairs(x)} for i, x in enumerate(v)]
+        if isinstance(v, bool) or not isinstance(v, (int, float)):
+            return v
+        return float(v)
+
+    conn = sqlite3.connect(path)
+    conn.execute("create table DataStore (PluginID TEXT, Key TEXT, Type INTEGER, Value BLOB, "
+                 "primary key (PluginID, Key))")
+    for plugin, key, value in rows:
+        blob = json.dumps(pairs(value), indent="\t").encode("utf-8") + b"\x00"
+        conn.execute("insert into DataStore values (?, ?, 4, ?)", (plugin, key, blob))
+    conn.commit()
+    conn.close()
+
+
+def _mole_kills(start, count, npc=18934, drops=()):
+    """count kill rows a minute apart from start, and a Dragon 2h sword row at each kill in drops."""
+    kills = [{"m": npc, "name": "Giant mole", "s": start + 60 * i, "ss": (start + 60 * i) % 86400}
+             for i in range(count)]
+    loot = [{"objId": 7158, "name": "Dragon 2h sword", "count": 1, "m": npc, "k": 100 + n, "p": True,
+             "s": start + 60 * (n - 1) + 1, "ss": (start + 60 * (n - 1) + 1) % 86400} for n in drops]
+    return kills, loot
+
+
+def test_droplogsave():
+    """Drop Log's saves read back: the old single values and 2.0's pieces, characters, kill numbers."""
+    from rs3mcp import droplogsave as dls
+    check("droplogsave: a time saved to the minute, put right by its second of the day",
+          [dls.epoch({"s": 1790031104.0, "ss": 82337}), dls.epoch({"s": 1790031104.0}), dls.epoch({"t": 5})],
+          [1790031137, 1790031104, None])
+    check("droplogsave: a display name as Drop Log keys it", dls.character_key("Op  Tech"), "op__tech")
+    check("droplogsave: string keys 1 and 2 stay a table, number keys 1 and 2 are a list",
+          [dls.unpack([{"key": "1", "value": 5.0}, {"key": "2", "value": 6.0}]),
+           dls.unpack([{"key": 1, "value": 5.0}, {"key": 2, "value": 6.0}])], [{1: 5, 2: 6}, [5, 6]])
+    kills, loot = _mole_kills(1790000000, 60, drops=(32, 56))
+    kills.insert(10, {"m": 1615, "name": "Abyssal demon", "s": 1790000000 + 610, "ss": (1790000000 + 610) % 86400})
+    with tempfile.TemporaryDirectory() as tmp:
+        path = os.path.join(tmp, "PluginData.db")
+        _plugin_store(path, [
+            ("drop-log", "dropLog_tester", {"18934": {"name": "Giant mole", "kills": 7, "items": {
+                "7158": {"name": "Dragon 2h sword", "timesSeen": 2, "totalCount": 2}}}}),
+            ("drop-log", "lootLog_tester", [{"objId": 7158, "name": "Dragon 2h sword", "count": 1, "m": 18934}]),
+            ("Drop Log", "dropLog_tester_2", {"savedInPieces": 2, "list": False}),
+            ("Drop Log", "dropLog_tester_2_part1", {"18934": {"name": "Giant mole", "kills": 60, "items": {}}}),
+            ("Drop Log", "dropLog_tester_2_part2", {"1615": {"name": "Abyssal demon", "kills": 1, "items": {}}}),
+            ("Drop Log", "killLog_tester_2", {"savedInPieces": 2, "list": True}),
+            ("Drop Log", "killLog_tester_2_part1", kills[:30]),
+            ("Drop Log", "killLog_tester_2_part2", kills[30:]),
+            ("Drop Log", "lootLog_tester_2", loot),
+        ])
+        old = dls.load(path, "tester")
+        check("droplogsave: an old save, its totals and no kill log",
+              (old["monsters"][18934]["kills"], old["monsters"][18934]["items"][7158]["timesSeen"], old["kills"]),
+              (7, 2, None))
+        try:
+            dls.load(path)
+            said = ""
+        except ValueError as e:
+            said = str(e)
+        check("droplogsave: two characters and none named says which there are",
+              ("tester (" in said, "tester_2 (" in said), (True, True))
+        new = dls.load(path, "Tester 2")
+        check("droplogsave: 2.0's pieces put back together",
+              (sorted(new["monsters"]), len(new["kills"]), len(new["loot"])), ([1615, 18934], 61, 2))
+        seq, lost = dls.kill_sequence(new, [18934])
+        check("droplogsave: kills numbered in order, each drop on its own kill",
+              (len(seq), [k["n"] for k in seq if "dragon 2h sword" in k["drops"]], lost), (60, [32, 56], 0))
+        check("droplogsave: a drop's time is exact when it has its second of the day",
+              [r["exact"] for r in new["loot"]], [True, True])
+        coarse = lambda **c: dict(new, loot=[dict(r, **c) for r in new["loot"]])
+        check("droplogsave: no kill id still places by the exact second, but not by a 128 second time",
+              [[k["n"] for k in dls.kill_sequence(coarse(k=None), [18934])[0] if k["drops"]],
+               dls.kill_sequence(coarse(k=None, exact=False), [18934])],
+              [[32, 56], (None, 0)])
+        check("droplogsave: a kill log with none of these kills numbers nothing",
+              dls.kill_sequence(new, [900001]), (None, 0))
+        check("droplogsave: the logs in a store", sorted(w for _, _, w in dls.found([path])), ["tester", "tester_2"])
+
+
+def test_dropsim():
+    """The comparison end to end on made-up logs: a small monster worked by hand, a boss with one
+    item planted off its rate, an ordinary monster with a rare planted and a conditional drop."""
+    import random
+    from rs3mcp import dropsim, wiki, wikidrops
+    pages = _dropsim_pages()
+    saved = wiki.wikitext
+    wiki.wikitext = lambda title, refresh=False: pages.get(title)
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "PluginData.db")
+            rat = lambda tail, crown: {"900001": {"name": "Test rat", "kills": 1000, "items": {
+                "526": {"name": "Bones", "timesSeen": 1000, "totalCount": 1000},
+                "1": {"name": "Rat tail", "timesSeen": tail, "totalCount": 2 * tail},
+                "2": {"name": "Rat crown", "timesSeen": crown, "totalCount": crown},
+                "3": {"name": "Cabbage", "timesSeen": 3, "totalCount": 3}}}}
+            hm = {"Coins": 30 / 128, "Red dragonhide": 6 / 128, "Ranarr seed": 14 / 128, "Grapevine seed": 12 / 128,
+                  "Yew logs": 10 / 128, "Iron stone spirit": 16 / 128, "Adamantite stone spirit": 8 / 128,
+                  "Pure essence": 14 / 128, "Blood rune": 14 / 128, "Mystic cloth": 4 / 128,
+                  "Clingy mole": 1 / 50, "Long, sharp claws": 1 / 4, "Curved bone": 1 / 5000}
+            mole_items = {str(i): {"name": n, "timesSeen": round(1000 * q), "totalCount": round(1000 * q)}
+                          for i, (n, q) in enumerate(hm.items())}
+            for i, n in enumerate(("Big bones", "Mole claw", "Mole skin")):
+                mole_items["a%d" % i] = {"name": n, "timesSeen": 1000, "totalCount": 1000}
+            mole_items["2h"] = {"name": "Dragon 2h sword", "timesSeen": 60, "totalCount": 60}
+            kills, loot = _mole_kills(1790000000, 1000, drops=(32, 56))
+            mole_items["10"]["timesSeen"] = mole_items["10"]["totalCount"] = 2
+            mole_items["11"]["timesSeen"] = mole_items["11"]["totalCount"] = 0
+            at = lambda n: {"s": 1790000000 + 60 * (n - 1) + 1, "ss": (1790000000 + 60 * (n - 1) + 1) % 86400}
+            loot += [dict(at(10), objId=1, name="Clingy mole", count=1, m=18934, k=900),
+                     dict(at(400), objId=1, name="Clingy mole", count=1, m=18934, k=901),
+                     dict(at(100), objId=2, name="Coins", count=20000, m=18934, k=902),
+                     dict(at(100), objId=3, name="Ranarr seed", count=2, m=18934, k=902)]
+            fight = []
+            for i in range(400):
+                t = 1790000000 + 120 * i
+                fight += [{"m": 900014, "name": "Test guard", "s": t, "ss": t % 86400},
+                          {"m": 900013, "name": "Test general", "s": t + 20, "ss": (t + 20) % 86400}]
+            lines = wikidrops.lines_for(wikidrops.page_model("Abyssal demon", pages.get), "")
+            chances = wikidrops.item_chances(lines, wikidrops.groups(lines)[0])
+            demon_items = {k: {"name": k.capitalize(), "timesSeen": round(2000 * q), "totalCount": round(2000 * q)}
+                           for k, q in chances.items()}
+            demon_items["abyssal whip"]["timesSeen"] = 14
+            demon_items["bone fragments"]["timesSeen"] = 0
+            _plugin_store(path, [
+                ("Drop Log", "dropLog_rat", rat(20, 5)),
+                ("Drop Log", "dropLog_rat2", rat(10, 5)),
+                ("Drop Log", "dropLog_ratlike", {"900099": rat(10, 5)["900001"]}),
+                ("Drop Log", "dropLog_ratdeaths", rat(2, 5)),
+                ("Drop Log", "killLog_ratdeaths", _mole_kills(1790000000, 2000, npc=900001)[0]),
+                ("Drop Log", "lootLog_ratdeaths",
+                 [{"objId": 1, "name": "Rat tail", "count": 2, "m": 900001, "k": 500 + n, "p": True,
+                   "s": 1790000000 + 60 * (n - 1) + 1, "ss": (1790000000 + 60 * (n - 1) + 1) % 86400}
+                  for n in (1400, 2000)]),
+                ("Drop Log", "dropLog_ratcoarse", rat(10, 5)),
+                ("Drop Log", "killLog_ratcoarse", _mole_kills(1790000000, 1000, npc=900001)[0]),
+                ("Drop Log", "lootLog_ratcoarse", [{"objId": 1, "name": "Rat tail", "count": 2, "m": 900001,
+                                                    "s": 1790000000 + 60 * n} for n in (3, 9)]),
+                ("Drop Log", "dropLog_mole", {"18934": {"name": "Giant mole", "kills": 1000, "items": mole_items},
+                                              "18932": {"name": "Giant mole", "kills": 5, "items": {}}}),
+                ("Drop Log", "killLog_mole", kills), ("Drop Log", "lootLog_mole", loot),
+                ("Drop Log", "dropLog_demon", {"1615": {"name": "Abyssal demon", "kills": 2000, "items": demon_items}}),
+                ("Drop Log", "dropLog_spider", {"900002": {"name": "Test spider", "kills": 1000, "items": {
+                    "1": {"name": "Spider bones", "timesSeen": 1000, "totalCount": 1000},
+                    "2": {"name": "Coins", "timesSeen": 500, "totalCount": 5000},
+                    "3": {"name": "Silk", "timesSeen": 250, "totalCount": 250}}}}),
+                ("Drop Log", "dropLog_spider2", {"900002": {"name": "Test spider", "kills": 1000, "items": {
+                    "1": {"name": "Spider bones", "timesSeen": 900, "totalCount": 900},
+                    "2": {"name": "Coins", "timesSeen": 450, "totalCount": 4500},
+                    "3": {"name": "Silk", "timesSeen": 225, "totalCount": 225}}}}),
+                ("Drop Log", "lootLog_spider2",
+                 [{"objId": 1, "name": "Spider bones", "count": 1, "m": 900002, "k": n, "s": 1790000000 + n}
+                  for n in range(900)] +
+                 [{"objId": 2, "name": "Coins", "count": 10, "m": 900002, "k": n, "s": 1790000000 + n}
+                  for n in range(450)] +
+                 [{"objId": 3, "name": "Silk", "count": 1, "m": 900002, "k": n, "s": 1790000000 + n}
+                  for n in range(450, 675)]),
+                ("Drop Log", "dropLog_spider3", {"900002": {"name": "Test spider", "kills": 1000, "items": {
+                    "1": {"name": "Spider bones", "timesSeen": 400, "totalCount": 400},
+                    "2": {"name": "Coins", "timesSeen": 300, "totalCount": 3000},
+                    "3": {"name": "Silk", "timesSeen": 250, "totalCount": 250}}}}),
+                ("Drop Log", "lootLog_spider3",
+                 [{"objId": 1, "name": "Spider bones", "count": 1, "m": 900002, "k": n, "s": 1790000000 + n}
+                  for n in range(400)] +
+                 [{"objId": 2, "name": "Coins", "count": 10, "m": 900002, "k": n, "s": 1790000000 + n}
+                  for n in range(300)] +
+                 [{"objId": 3, "name": "Silk", "count": 1, "m": 900002, "k": n, "s": 1790000000 + n}
+                  for n in range(100, 350)]),
+                ("Drop Log", "dropLog_piles", {"900007": {"name": "Test piles", "kills": 1000, "items": {
+                    "1": {"name": "Boss energy", "timesSeen": 880, "totalCount": 2400},
+                    "2": {"name": "Boss wand", "timesSeen": 7, "totalCount": 7},
+                    "3": {"name": "Coins", "timesSeen": 622, "totalCount": 62200},
+                    "4": {"name": "Big bones", "timesSeen": 622, "totalCount": 622},
+                    "5": {"name": "Boss pet rock", "timesSeen": 2, "totalCount": 2}}}}),
+                ("Drop Log", "dropLog_bunched", {"900007": {"name": "Test piles", "kills": 1000, "items": {
+                    "1": {"name": "Boss energy", "timesSeen": 299, "totalCount": 2400},
+                    "2": {"name": "Boss wand", "timesSeen": 7, "totalCount": 7},
+                    "3": {"name": "Coins", "timesSeen": 290, "totalCount": 29000},
+                    "4": {"name": "Big bones", "timesSeen": 290, "totalCount": 290},
+                    "5": {"name": "Boss pet rock", "timesSeen": 2, "totalCount": 2}}}}),
+                ("Drop Log", "dropLog_garden", {"900012": {"name": "Test garden", "kills": 150, "items": {
+                    "1": {"name": "Coins", "timesSeen": 94, "totalCount": 940},
+                    "2": {"name": "Crystal seed", "timesSeen": 9, "totalCount": 9},
+                    "3": {"name": "Grimy guam", "timesSeen": 9, "totalCount": 9}}}}),
+                ("Drop Log", "dropLog_room", {
+                    "900013": {"name": "Test general", "kills": 400, "items": {
+                        "1": {"name": "Big bones", "timesSeen": 400, "totalCount": 400},
+                        "2": {"name": "Coins", "timesSeen": 200, "totalCount": 200000},
+                        "3": {"name": "Holy potion", "timesSeen": 100, "totalCount": 100},
+                        "4": {"name": "Steel arrow", "timesSeen": 100, "totalCount": 1000}}},
+                    "900014": {"name": "Test guard", "kills": 400, "items": {
+                        "2": {"name": "Coins", "timesSeen": 200, "totalCount": 20000},
+                        "3": {"name": "Holy potion", "timesSeen": 100, "totalCount": 100},
+                        "4": {"name": "Steel arrow", "timesSeen": 100, "totalCount": 1000}}}}),
+                ("Drop Log", "killLog_room", fight),
+            ])
+            run = lambda **a: dropsim.tool_dropsim(dict(a, save=path, players=2000))
+
+            piled = run(monster="Test piles", character="piles")
+            rows = {r["item"]: r for r in piled["items"]}
+            check("dropsim: shared-out piles counted off the energy rolled on every one, then each per-pile "
+                  "rate taken over 1.5 piles a kill (1 or 2), a per-kill pet left per kill",
+                  (piled["piles"], rows["Boss wand"]["expected"], rows["Coins"]["expected"],
+                   rows["Boss pet rock"]["expected"], rows["Coins"].get("flag")),
+                  ({"countedBy": "Boss energy", "received": 1500, "giveOrTake": 39, "perKill": 1.5,
+                    "killsWithAny": 1.0, "eachTime": 1.5},
+                   round(1000 * (1 - 0.995 * (1 - 0.5 / 200)), 2),
+                   round(1000 * (1 - (1 - 0.4975) * (1 - 0.5 * 0.4975)), 2), 2.0, None))
+            bunched = run(monster="Test piles", character="bunched")
+            rows = {r["item"]: r for r in bunched["items"]}
+            check("dropsim: the same 1500 piles, but energy on only 299 kills: 5 piles on 30% of kills, so coins "
+                  "come on far fewer kills while the wand barely moves",
+                  ({k: bunched["piles"][k] for k in ("killsWithAny", "eachTime")}, rows["Boss wand"]["expected"],
+                   rows["Coins"]["expected"], rows["Coins"].get("flag")),
+                  ({"killsWithAny": 0.3, "eachTime": 5.0}, round(300 * (1 - 0.995 ** 5), 2),
+                   round(300 * (1 - 0.5025 ** 5), 2), None))
+
+            garden = run(monster="Test garden", character="garden", report=True)
+            check("dropsim: three seeds none logged, each 1 in 16,000 to miss alone but never all three, go out "
+                  "together as a seedicide's; the seed it kept and the Slayer-task seed stay in",
+                  ([(e["item"], e.get("family"), e.get("familyLogged")) for e in garden["notLogged"]],
+                   [e["item"] for e in garden["neverSeen"]],
+                   "Most likely a seedicide took them; other seeds were logged: Crystal seed" in garden["report"]),
+                  ([("Cabbage seed", "seeds", ["Crystal seed"]), ("Onion seed", "seeds", ["Crystal seed"]),
+                    ("Potato seed", "seeds", ["Crystal seed"])], ["Raptor seed"], True))
+            alone = run(monster="Test general", character="room")
+            rows = {r["item"]: r for r in alone["items"]}
+            check("dropsim: the general alone, half its potions on its guard and the guard's arrows on it, says "
+                  "the guard died alongside",
+                  (rows["Holy potion"].get("flag"), [e["item"] for e in alone["notOnWiki"]], alone["diedAlongside"]),
+                  ("low", ["Steel arrow"], [{"monster": "Test guard", "share": 1.0}]))
+            room = run(monster="Test general", character="room", room=["Test guard"], report=True)
+            rows = {r["item"]: r for r in room["items"]}
+            check("dropsim: the general and its guard pooled, every drop back on its rate",
+                  ([e["kills"] for e in room["room"]], room["kills"],
+                   {k: (r["kills"], r["expected"], r.get("flag")) for k, r in rows.items()},
+                   room["notOnWiki"], 10 < room["luckPercent"] < 90,
+                   "| Coins | Test general 64/128; Test guard 64/128 |" in room["report"]),
+                  ([400, 400], 800, {"Big bones": (400, 400.0, None), "Coins": (400, 400.0, None),
+                                     "Holy potion": (200, 200.0, None), "Steel arrow": (200, 200.0, None)},
+                   [], True, True))
+            tiny = {"path": "", "plugin": "Drop Log", "character": "c", "kills": None, "loot": [], "monsters": {
+                900001: {"name": "Test rat", "kills": 10000, "items": {
+                    "1": {"name": "Bones", "timesSeen": 10000, "totalCount": 10000},
+                    "2": {"name": "Rat tail", "timesSeen": 100, "totalCount": 200},
+                    "3": {"name": "Rat crown", "timesSeen": 50, "totalCount": 50}}},
+                900013: {"name": "Test general", "kills": 4, "items": {
+                    "1": {"name": "Big bones", "timesSeen": 4, "totalCount": 4},
+                    "2": {"name": "Coins", "timesSeen": 2, "totalCount": 2000},
+                    "3": {"name": "Holy potion", "timesSeen": 2, "totalCount": 2}}}}}
+            pooled = dropsim.compare_room([{"model": wikidrops.page_model(t, pages.get), "version": "", "how": "test",
+                                            "npcs": [i]} for t, i in (("Test rat", 900001), ("Test general", 900013))],
+                                          tiny, 200)
+            check("dropsim: pooled with 10,000 rat kills, the general's 1 in 2 potion is still common, so the rare "
+                  "drops are the rat's tail and crown alone",
+                  (pooled["multiplier"]["rareDrops"], pooled["multiplier"]["expected"]), (150, 150.0))
+            check("dropsim: a room page the wiki doesn't have says so",
+                  run(monster="Test general", character="room", room=["Test nobody"])["error"],
+                  "room: Test nobody has no wiki page by that title")
+            missed = dropsim._judge([({"item": n, "kills": 0}, q) for n, q in (
+                ("Sealed clue scroll (hard)", 1 / 128), ("Sealed clue scroll (elite)", 1 / 256),
+                ("Zilyana's Notes", 1 / 5000), ("Rat crown", 1 / 5000))], 1200)
+            check("dropsim: two clue tiers none logged, neither past belief alone, go out together as a clue "
+                  "carrier's; a book the wiki says lands as scenery goes out on none logged",
+                  {k: v and v[0] for k, v in missed.items()},
+                  {"sealed clue scroll (hard)": "clues", "sealed clue scroll (elite)": "clues",
+                   "zilyana's notes": "scenery"})
+            whole = dropsim.overall({"path": "", "plugin": "Drop Log", "character": "c", "kills": None, "loot": [],
+                                     "monsters": {
+                900001: tiny["monsters"][900001],
+                900013: {"name": "Test general", "kills": 10, "items": {
+                    "1": {"name": "Big bones", "timesSeen": 10, "totalCount": 10},
+                    "2": {"name": "Holy potion", "timesSeen": 5, "totalCount": 5}}},
+                900014: {"name": "Test guard", "kills": 10, "items": {
+                    "1": {"name": "Steel arrow", "timesSeen": 5, "totalCount": 50}}},
+                900077: {"name": "Test nobody", "kills": 3, "items": {}}}})
+            check("dropsim: a whole log sums each monster's rare drops, the rat's tail and crown on their rate; "
+                  "coins none logged at either of two monsters, 1 in 1,000 at each, past belief together, go out "
+                  "across the log; a monster with no page is named",
+                  (whole["rareDrops"]["rareDrops"], whole["rareDrops"]["expected"], whole["rareDrops"]["value"],
+                   whole["leftOut"], whole["kills"], whole["monsters"], whole["rooms"], whole["skipped"]),
+                  (150, 150.0, 1.0, {"other": 10.0}, 10020, 3, [],
+                   [{"monster": "Test nobody", "kills": 3, "why": "no wiki page by that name"}]))
+            pages.update({
+                "Test thing": "'''Test thing''' may refer to:\n* [[Test thing (town)|a townsfolk]]\n"
+                              "* [[Test thing (monster)]]\n\n{{Disambig}}",
+                "Test thing (town)": "{{Infobox NPC|name=Test thing|id=900091}}",
+                "Test thing (monster)": "{{Infobox Monster|name=Test thing|id=900090}}\n==Drops==\n{{DropsTableHead}}\n"
+                                        "{{DropsLine|name=Ashes|quantity=1|rarity=Always}}\n{{DropsTableBottom}}\n"})
+            things = dropsim.overall({"path": "", "plugin": "Drop Log", "character": "c", "kills": None, "loot": [],
+                                      "monsters": {
+                900090: {"name": "Test thing", "kills": 4, "items": {
+                    "1": {"name": "Ashes", "timesSeen": 4, "totalCount": 4}}},
+                900092: {"name": "Test thing", "kills": 2, "items": {}}}})
+            check("dropsim: a name the wiki keeps as a disambiguation page is read off the page it lists with the "
+                  "log's NPC id; an id none of them lists is named",
+                  (things["kills"], things["monsters"], things["skipped"]),
+                  (4, 1, [{"monster": "Test thing", "kills": 2,
+                           "why": "a disambiguation page, and none of the pages it lists has npc 900092"}]))
+            check("dropsim: monster= a disambiguation page names the pages it lists",
+                  run(monster="Test thing", character="room").get("listed"),
+                  ["Test thing (town)", "Test thing (monster)"])
+            fought = run(character="room", report=True)
+            check("dropsim: a save and no monster gives the whole log, the general and its guard pooled as they "
+                  "died together, nothing rarer than 1 in 50 among them",
+                  (fought["rooms"], fought["rareDrops"], "No drop rarer than 1 in 50" in fought["report"]),
+                  ([{"monsters": ["Test general", "Test guard"], "kills": 800}], None, True))
+
+            spider = run(monster="Test spider", character="spider")
+            rows = {r["item"]: r for r in spider["items"]}
+            check("dropsim: the wiki's (Test spider) on a name the game logs without it is the same item",
+                  (rows["Spider bones (Test spider)"]["kills"], spider["notOnWiki"]), (1000, []))
+            check("dropsim: a slot that drops nothing is rolled but never compared",
+                  ("Nothing" in rows, [e["item"] for e in spider["neverSeen"] + spider["notLogged"]]), (False, []))
+            check("dropsim: a pre-roll never logged is rolled as off, so the main drops keep their own rate",
+                  (spider["rolledOff"], rows["Coins"]["expected"], rows["Coins"].get("flag"),
+                   10 < spider["luckPercent"] < 90),
+                  (["Mask piece"], 500.0, None, True))
+            short = run(monster="Test spider", character="spider2")
+            rows = {r["item"]: r for r in short["items"]}
+            check("dropsim: 100 credited kills with no loot row are left out, not read as bad luck",
+                  (short["kills"], short["killsLooted"], rows["Coins"]["expected"], rows["Coins"].get("flag"),
+                   10 < short["luckPercent"] < 90),
+                  (1000, 900, 450.0, None, True))
+            check("dropsim: two kills' loot under one kill id, so a one-per-kill roll's 550 hits outnumber the "
+                  "400 ids and set the floor", run(monster="Test spider", character="spider3")["killsLooted"], 550)
+
+            lucky = run(monster="Test rat", character="rat")
+            rows = {r["item"]: r for r in lucky["items"]}
+            check("dropsim: twice the wiki's 1/100 over 1000 kills is flagged high, the expected crown is not",
+                  (rows["Rat tail"]["pctOfWiki"], rows["Rat tail"].get("flag"), rows["Rat crown"].get("flag")),
+                  (200.0, "high", None))
+            check("dropsim: 25 rare drops where 15 were expected is 1.667x, with Garwood's range",
+                  (lucky["multiplier"]["value"], lucky["multiplier"]["range"]), (1.667, [1.079, 2.46]))
+            check("dropsim: an item the wiki doesn't list", lucky["notOnWiki"],
+                  [{"item": "Cabbage", "kills": 3, "why": "not on the wiki table"}])
+            check("dropsim: the wiki's own rate is an estimate from 500 kills here",
+                  (lucky["wikiRates"], "wikiRange" in rows["Rat tail"]), ("estimated from 500 kills", True))
+            check("dropsim: the quantity seen sits in the wiki's range", rows["Rat tail"]["quantity"]["outside"], False)
+            other = run(monster="Test rat", character="ratlike")
+            forced = run(monster="Test rat", character="ratlike", npc=900099)
+            check("dropsim: a monster of the same name but an id the page doesn't list isn't compared unless asked",
+                  ("900099" in (other.get("error") or ""), "900001" in (other.get("error") or ""),
+                   forced.get("error"), forced.get("kills")), (True, True, None, 1000))
+            paced = run(monster="Test rat", character="ratdeaths")
+            check("dropsim: 2000 deaths for 1000 kills credited, so a 600-death gap in a 1/100 is 1 in 200 a "
+                  "death and no drought",
+                  ({r["item"]: r for r in paced["items"]}["Rat tail"]["killNumbers"],
+                   [e["item"] for e in paced["anomalies"]["longDry"]]), ([1400, 2000], []))
+            level = run(monster="Test rat", character="rat2")
+            check("dropsim: luck, far above the expected and right on it",
+                  (lucky["luckPercent"] > 95, 15 < level["luckPercent"] < 85), (True, True))
+            check("dropsim: the same question gives the same luck", run(monster="Test rat", character="rat")["luckPercent"],
+                  lucky["luckPercent"])
+
+            boss = {r["item"]: r for r in dropsim.tool_dropsim({"monster": "Test boss", "kills": 400})["items"]}
+            mask = sum(1 - (1 - (1 + (k - 1) // 100) / 500) ** 3 for k in range(1, 401))
+            check("dropsim: 3 piles a kill, and a pet whose chance steps up at kill 201",
+                  (boss["Coins"]["expected"], boss["Boss pet stone"]["expected"], boss["Boss mask piece"]["expected"],
+                   boss["Boss pet stone"]["firstDrop"]["median"] > 400),
+                  (round(400 * (1 - (1 - 0.5 * 0.99) ** 3), 2), 0.6, round(mask, 2), True))
+            rng = random.Random(3)
+            bl = wikidrops.page_model("Test boss", pages.get)["lines"]
+            bg = wikidrops.groups(bl)[0]
+            runs = [dropsim.roll(bl, bg, 400, rng) for _ in range(300)]
+            check("dropsim: rolled players average what the piles and the steps give",
+                  (abs(sum(r.get("coins", 0) for r in runs) / 300 - 400 * (1 - (1 - 0.495) ** 3)) < 2,
+                   abs(sum(r.get("boss mask piece", 0) for r in runs) / 300 - mask) < 0.6), (True, True))
+            sim = dropsim.tool_dropsim({"monster": "Test rat", "kills": 1000})
+            tail = {r["item"]: r for r in sim["items"]}["Rat tail"]
+            check("dropsim: 1000 simulated kills of a 1/100",
+                  (tail["expected"], tail["range5to95"], tail["firstDrop"]), (10.0, [5, 15], {"median": 69, "p90": 230}))
+
+            mole = run(monster="Giant Mole", character="mole")
+            flagged = {r["item"]: r["flag"] for r in mole["items"] if r.get("flag")}
+            two = {r["item"]: r for r in mole["items"]}["Dragon 2h sword"]
+            check("dropsim: the boss, Hard Mode picked by the log's NPC id, the planted 2h high and clingy low",
+                  (mole["version"], mole["versionFrom"], flagged),
+                  ("Hard Mode", "npc 18934",
+                   {"Dragon 2h sword": "high", "Clingy mole": "low", "Long, sharp claws": "none logged"}))
+            check("dropsim: the kill each 2h landed on and how lucky",
+                  (two["killNumbers"], two["first"]["shareByThen"], two["gaps"], two["dry"]["kills"]),
+                  ([32, 56], 0.3959, [{"from": 32, "to": 56, "kills": 24, "share": 0.6961}], 944))
+            check("dropsim: never seen, with the chance of that",
+                  mole["neverSeen"], [{"item": "Curved bone", "wiki": "1/5000", "chanceOfNone": 0.8187}])
+            an = mole["anomalies"]
+            check("dropsim: a dry gap fewer than 1 in 100 reach, and the dry run since, from complete timings only",
+                  [(e["item"], e.get("from"), e.get("to"), e["kills"]) for e in an["longDry"]],
+                  [("Clingy mole", 10, 400, 390), ("Clingy mole", None, None, 600)])
+            check("dropsim: a kill with two items from one roll, and the fault shares",
+                  (an["twoFromOneRoll"], an["fault"]),
+                  ([{"kill": 100, "roll": "main", "items": ["coins", "ranarr seed"]}],
+                   {"dryShare": 1.0, "twoFromOneRollShare": 0.2}))
+
+            demon = run(monster="Abyssal demon", character="demon")
+            flagged = {r["item"]: r["flag"] for r in demon["items"] if r.get("flag")}
+            bones = {r["item"]: r for r in demon["items"]}["Bone fragments"]
+            check("dropsim: an ordinary monster, a planted whip high, and 0 of 1133 marked none logged, not low",
+                  (flagged, [e["item"] for e in demon["notLogged"]]),
+                  ({"Abyssal whip": "high", "Bone fragments": "none logged"}, ["Bone fragments"]))
+            check("dropsim: the conditional drop says its condition",
+                  bones["conditions"], ["Only dropped during a Slayer assignment given by the Raptor."])
+            check("dropsim: no kill log in this save, and it says so",
+                  demon["killNumbers"], "this save has no kill log; Drop Log 2.0 keeps one")
+            told = run(monster="Test rat", character="rat", report=True)["report"]
+            check("dropsim: a report in markdown, with the wiki's own range when its rates are an estimate",
+                  (told.startswith("# Test rat\n"), "Wiki's own range" in told), (True, True))
+            check("dropsim: kill log and kill total agree on the mole, so no note", "killNumbersNote" in mole, False)
+            check("dropsim: the mole's Normal kills are named, not compared with Hard Mode's",
+                  (mole["notCompared"], "npc 18932 (5 kills" in run(monster="Giant Mole", character="mole",
+                                                                     report=True)["report"]),
+                  ([{"npc": 18932, "kills": 5, "versions": ["Normal", "Normal F2P"]}], True))
+            coarse = run(monster="Test rat", character="ratcoarse")
+            check("dropsim: drops with neither a kill id nor an exact time get no kill numbers or anomalies",
+                  (coarse["killNumbers"].startswith("this save's drops carry neither"), "anomalies" in coarse),
+                  (True, False))
+            check("dropsim: a kill log begun after these kills says so",
+                  dropsim._unnumbered({"kills": [{"m": 1}]}, [2]).startswith("the kill log holds none"), True)
+            check("dropsim: a monster the log never killed says what it did kill",
+                  "Giant mole (1,000)" in run(monster="Abyssal demon", character="mole")["error"], True)
+    finally:
+        wiki.wikitext = saved
+
+
+def test_dropsim_real():
+    """Every Drop Log save on this machine reads whole, with no negative count."""
+    if not needs("Drop Log saves read whole", "drop log save"):
+        return
+    from rs3mcp import droplogsave as dls
+    bad = []
+    for path, plugin, who in dls.found():
+        save = dls.load(path, who)
+        for npc, m in save["monsters"].items():
+            if m["kills"] < 0 or any(it["timesSeen"] < 0 or it["totalCount"] < 0 for it in m["items"].values()):
+                bad.append("%s %s" % (who, npc))
+    check("dropsim: every Drop Log save here reads, nothing negative", bad, [])
+
+
+def test_droptable():
+    """The drops table: a page filled on demand, read back, and filled again once a rebuild took it."""
+    from fractions import Fraction
+    from rs3mcp import droptable
+    pages = _dropsim_pages()
+    asked = []
+
+    def fetch(title):
+        asked.append(title)
+        return pages.get(title)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        db = os.path.join(tmp, "cache.db")
+        mole = droptable.ensure("Giant Mole", db, fetch)
+        hm = mole["versions"]["Hard Mode"]
+        main = [g for g in hm if g["kind"] == "main"][0]
+        check("droptable: each version with its own main roll and the lines every version shares",
+              (sorted(mole["versions"]), len(main["lines"]), main["lines"][0]["p"],
+               sorted(l["item"] for g in hm if g["kind"] == "always" for l in g["lines"])),
+              (["Hard Mode", "Normal", "Normal F2P"], 11, Fraction(18, 128), ["Big bones", "Mole claw", "Mole skin"]))
+        check("droptable: the NPC ids and where the rates come from",
+              (mole["npcs"][18934], mole["rates"]), (["Hard Mode", "Hard Mode F2P"], "Jagex"))
+        before = len(asked)
+        droptable.ensure("Giant Mole", db, fetch)
+        check("droptable: a stored page is read, not parsed again", len(asked), before)
+        os.remove(db)
+        again = droptable.ensure("Giant Mole", db, fetch)
+        check("droptable: after a rebuild takes the rows, the next ask fills them again",
+              sorted(again["versions"]), ["Hard Mode", "Normal", "Normal F2P"])
+        boss = droptable.ensure("Test boss", db, fetch)
+        bl, _ = droptable.flat(boss["versions"][""])
+        check("droptable: piles a kill, each line's piles and its pet threshold kept",
+              (boss["skipped"]["piles"]["count"],
+               sorted((l["item"], l["piles"], l["threshold"]) for l in bl if l["piles"] == 1 or l["threshold"])),
+              (3, [("Boss badge", 1, None), ("Boss mask piece", 3, 100), ("Boss pet stone", 1, 200)]))
+        demon = droptable.ensure("Abyssal demon", db, fetch)
+        check("droptable: what isn't rolled is kept with the page",
+              [t["table"] for t in demon["skipped"]["notRolled"]], ["Wilderness shared loot table"])
+        check("droptable: a page with no drops stores nothing", droptable.ensure("Nothing here", db, fetch), None)
+        from rs3mcp import wikidrops
+        before, kept = len(asked), wikidrops.RULES
+        wikidrops.RULES = kept + 1
+        try:
+            droptable.ensure("Giant Mole", db, fetch)
+        finally:
+            wikidrops.RULES = kept
+        check("droptable: rows stored under older grouping rules are parsed again", len(asked) > before, True)
+
+
+def test_dropexport():
+    """Luck profiles land exactly on their targets, an item on two rolls and the pre-roll's hold
+    included; a roll scaled past 1 is split; a log's profile is its own rates."""
+    from rs3mcp import dropexport, droptable, dropstats, wikidrops
+    pages = _dropsim_pages()
+    with tempfile.TemporaryDirectory() as tmp:
+        db = os.path.join(tmp, "cache.db")
+        demon = droptable.ensure("Abyssal demon", db, pages.get)
+        lines, grps = droptable.flat(demon["versions"][""])
+        targets = {k: q for k, q in wikidrops.item_chances(lines, grps).items() if 0 < q < 1}
+        moved = {"shark": 0.2, "abyssal whip": 0.01, "uncut dragonstone": 0.05}
+        rates, split, room = dropexport.solve(lines, grps, dict(targets, **moved), moved)
+        got = wikidrops.item_chances(dropexport._with(lines, rates), dropexport._split(grps, split))
+        main = [n for n, g in enumerate(grps) if g["kind"] == "main"][0]
+        exact = dict(moved, **{k: targets[k] for k in ("gold charm", "starved ancient effigy", "sealed clue scroll (hard)")})
+        check("dropexport: moved items exactly on target (the whip on the pre-roll, dragonstone on two rolls), "
+              "items off the main roll untouched, and the full main roll's other lines giving way to stay at 1",
+              (max(abs(got[k] - t) for k, t in exact.items()) < 1e-12, split, list(room),
+               abs(sum(rates[i] for i in grps[main]["lines"]) - 1) < 1e-12),
+              (True, [], [main], True))
+        moved = {"shark": 0.9, "uncut ruby": 0.5}
+        rates, split, room = dropexport.solve(lines, grps, dict(targets, **moved), moved)
+        got = wikidrops.item_chances(dropexport._with(lines, rates), dropexport._split(grps, split))
+        check("dropexport: moved lines that alone come past 1 split the roll, and still land on target",
+              ([grps[n]["kind"] for n in split], max(abs(got[k] - t) for k, t in moved.items()) < 1e-12), (["main"], True))
+
+        rat = droptable.ensure("Test rat", db, pages.get)
+        profs = dropexport.profiles(rat, "", kills=1000, scales=[("Rat tail", 2.0)], players=500)
+        low, high = dropstats.clopper_pearson(5, 500)
+        check("dropexport: the wiki's own range where its rates are an estimate, and a chosen factor",
+              (sorted(profs), abs(profs["wikiLow"]["p"][1] - low) < 1e-12, abs(profs["wikiHigh"]["p"][1] - high) < 1e-12,
+               abs(profs["scaled"]["p"][1] - 0.02) < 1e-12),
+              (["lucky", "scaled", "unlucky", "wiki", "wikiHigh", "wikiLow"], True, True, True))
+        check("dropexport: unlucky below the wiki, lucky above, Always untouched",
+              (profs["unlucky"]["p"][1] < 0.01 < profs["lucky"]["p"][1], profs["unlucky"]["p"][0]), (True, 1.0))
+        boss = dropexport.export("Test boss", kills=200, players=100, db=db, fetch=pages.get)
+        bg = boss["versions"][""]["groups"]
+        check("dropexport: each roll with its piles a kill, each pet line with its threshold",
+              sorted((g.get("piles", 1), l["item"], l.get("threshold")) for g in bg for l in g["lines"]
+                     if g.get("piles", 1) == 1 or l.get("threshold")),
+              [(1, "Boss badge", None), (1, "Boss pet stone", 200), (3, "Boss mask piece", 100)])
+        common = dropexport.export("Test common", kills=200, players=100, db=db, fetch=pages.get)
+        cl = [l for g in common["versions"][""]["groups"] for l in g["lines"]]
+        check("dropexport: a triskelion slot's fragments share one order, and quantities say noted or not",
+              (len({l.get("order") for l in cl if l["item"].startswith("Crystal")}),
+               all(l.get("order") for l in cl if l["item"].startswith("Crystal")),
+               [(l["item"], l["lo"], l["hi"], l.get("noted", False)) for l in cl[:2]]),
+              (1, True, [("Raw rocktail", 105.0, 165.0, True), ("Torstol seed", 4.0, 10.0, False)]))
+        spider = dropexport.export("Test spider", kills=200, players=100, db=db, fetch=pages.get)
+        check("dropexport: a line the wiki gives a condition carries it, so the fake client can leave it out",
+              [(l["item"], l["only"]) for g in spider["versions"][""]["groups"] for l in g["lines"] if l.get("only")],
+              [("Mask piece", "Not dropped if the player has one.")])
+        pages["Estimate mimic"] = ("{{Infobox Monster|name=Estimate mimic|id=900004}}\n==Drops==\n"
+                                   "{{DropLogProject|kills=500}}\n===Tertiary===\n{{DropsTableHead}}\n"
+                                   "{{DropsLine|name=Rat tail|quantity=1|rarity=1/100}}\n"
+                                   "{{DropsLineMimic|level=98}}\n{{DropsTableBottom}}\n==Products==\n")
+        mixed = dropexport.profiles(droptable.ensure("Estimate mimic", db, pages.get), "", players=200)
+        check("dropexport: the wiki's own range moves only what the page estimated, not a template's formula",
+              (abs(mixed["wikiLow"]["p"][0] - low) < 1e-12, abs(mixed["wikiLow"]["p"][1] - 1 / 9902) < 1e-15),
+              (True, True))
+        check("dropexport: tables as Lua", dropexport.lua({"a": 1, "Hard Mode": [0.5, None], "end": True}),
+              '{a = 1, ["Hard Mode"] = {0.5, nil}, ["end"] = true}')
+
+        path = os.path.join(tmp, "PluginData.db")
+        _plugin_store(path, [("Drop Log", "dropLog_rat", {"900001": {"name": "Test rat", "kills": 1000, "items": {
+            "526": {"name": "Bones", "timesSeen": 1000, "totalCount": 1000},
+            "1": {"name": "Rat tail", "timesSeen": 20, "totalCount": 40},
+            "2": {"name": "Rat crown", "timesSeen": 5, "totalCount": 5}}}})])
+        data = dropexport.export("Test rat", kills=1000, save=path, character="rat", players=200, db=db,
+                                 fetch=pages.get)
+        log = data["profiles"][""]["log"]["p"]
+        check("dropexport: a log's profile is exactly its own rates", [round(x, 12) for x in log], [1.0, 0.02, 0.005])
+        mole = dropexport.export("Giant Mole", kills=200, players=200, db=db, fetch=pages.get)
+        check("dropexport: each version with its NPC ids, Jagex's rates with no wiki range",
+              (mole["versions"]["Hard Mode"]["npcs"], sorted(mole["profiles"]["Hard Mode"])),
+              ([18934, 18935], ["lucky", "unlucky", "wiki"]))
+
+
 def test_wiki_offline():
     """A wiki that cannot be reached is not a page that does not exist.
 
@@ -2274,6 +3148,85 @@ def test_overlay_reads_the_newer_copy():
         check("overlay: a client that wrote after it is in charge again", cf.group(99, 1, game), b"newest copy")
         check("overlay: another cache than the live one never reads it", cf._overlay(99, tmp), None)
     finally:
+        fresh()
+        cf.GAME, cf.OVERLAY = saved
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def test_openrs2_fetches_what_the_client_lags_on():
+    """The 2026-11-07 rebuild found 867 config records that would not unpack: the client had the
+    10-28 index and its 10-15 copies of those groups, and the sync skipped every archive the client
+    wrote after OpenRS2's newest cache. Such an archive now fetches the copies its own index names
+    and nobody holds, and the overlay's older index is dropped so it cannot win on file time."""
+    import shutil
+    import sqlite3
+    import struct
+    from rs3mcp import cachefile as cf, openrs2
+
+    def box(raw):
+        return bytes([0]) + struct.pack(">I", len(raw)) + raw
+
+    def index(crcs):
+        raw = bytes([7]) + struct.pack(">IBH", 1, 0, len(crcs))
+        prev = 0
+        for g in sorted(crcs):
+            raw += struct.pack(">H", g - prev)
+            prev = g
+        raw += b"".join(struct.pack(">I", crcs[g]) for g in sorted(crcs))
+        raw += b"".join(struct.pack(">I", 1) for _ in crcs)
+        raw += b"".join(struct.pack(">H", 1) for _ in crcs)
+        raw += b"".join(struct.pack(">H", 0) for _ in crcs)
+        return box(raw)
+
+    def jcache(folder, crcs, rows):
+        os.makedirs(folder, exist_ok=True)
+        con = sqlite3.connect(os.path.join(folder, "js5-99.jcache"))
+        con.executescript(openrs2.SCHEMA)
+        if crcs is not None:
+            con.execute("insert or replace into cache_index values (1, ?, 0, 0)", (index(crcs),))
+        for g, (data, crc) in rows.items():
+            con.execute("insert or replace into cache values (?, ?, 1, ?)", (g, box(data), cf.stored_crc(crc)))
+        con.commit()
+        con.close()
+
+    def fresh():
+        for con in cf._OPEN.values():
+            con.close()
+        for kept in (cf._OPEN, cf._DESCRIPTORS, cf._WANT, cf._STORED):
+            kept.clear()
+
+    tmp = tempfile.mkdtemp()
+    game, over = os.path.join(tmp, "game"), os.path.join(tmp, "openrs2")
+    saved, saved_net = (cf.GAME, cf.OVERLAY), (openrs2._index, openrs2._fetch)
+    fresh()
+    cf.GAME, cf.OVERLAY = game, over
+    try:
+        # client groups: stale, current, absent, ahead
+        jcache(game, {1: 101, 2: 200, 3: 300, 4: 402}, {1: (b"old copy", 100), 2: (b"same copy", 200), 4: (b"old four", 400)})
+        jcache(over, {1: 100, 2: 200, 4: 400}, {})
+        theirs = {1: 101, 2: 200, 3: 300, 4: 401}
+        openrs2._index = lambda cache_id, major: (index(theirs), cf._descriptor(cf.unwrap(index(theirs))))
+        openrs2._fetch = lambda cache_id, major, minor, crc: (minor, box(b"new copy"), True)
+        fresh()
+        got, want = openrs2.lagging(1, 99, game)
+        check("openrs2 lag: only the group whose current copy OpenRS2 has and nobody holds", want, [1])
+        openrs2._store({"id": 1}, 99, None, got, want, say=lambda msg: None)
+        fresh()
+        check("openrs2 lag: then the group comes from the overlay by the client's own index",
+              (cf.group(99, 1, game), cf.descriptor(99, game)[1]["crc"]), (b"new copy", 101))
+        check("openrs2 lag: and nothing is left to fetch", openrs2.lagging(1, 99, game)[1], [])
+        # the 11-07 js5-2: written last, index table empty
+        con = sqlite3.connect(os.path.join(game, "js5-99.jcache"))
+        con.execute("delete from cache_index")
+        con.commit()
+        con.close()
+        jcache(over, {1: 101, 2: 200}, {})
+        os.utime(os.path.join(over, "js5-99.jcache"), (1000, 1000))
+        fresh()
+        check("openrs2 lag: a client file with no index reads the overlay's, though written later",
+              sorted(cf.descriptor(99, game)), [1, 2])
+    finally:
+        openrs2._index, openrs2._fetch = saved_net
         fresh()
         cf.GAME, cf.OVERLAY = saved
         shutil.rmtree(tmp, ignore_errors=True)
@@ -3153,85 +4106,6 @@ def test_handback():
         io.open(two_tr, "w", encoding="utf-8").write("".join(json.dumps(r) + "\n" for r in [
             use(1, "Bash", command="lua test/mine.lua"), res(1, "1 passed, 0 failed"),
             use(2, "Write", file_path=mine), res(2, "ok"), use(3, "Write", file_path=other), res(3, "ok")]))
-def test_openrs2_fetches_what_the_client_lags_on():
-    """The 2026-11-07 rebuild found 867 config records that would not unpack: the client had the
-    10-28 index and its 10-15 copies of those groups, and the sync skipped every archive the client
-    wrote after OpenRS2's newest cache. Such an archive now fetches the copies its own index names
-    and nobody holds, and the overlay's older index is dropped so it cannot win on file time."""
-    import shutil
-    import sqlite3
-    import struct
-    from rs3mcp import cachefile as cf, openrs2
-
-    def box(raw):
-        return bytes([0]) + struct.pack(">I", len(raw)) + raw
-
-    def index(crcs):
-        raw = bytes([7]) + struct.pack(">IBH", 1, 0, len(crcs))
-        prev = 0
-        for g in sorted(crcs):
-            raw += struct.pack(">H", g - prev)
-            prev = g
-        raw += b"".join(struct.pack(">I", crcs[g]) for g in sorted(crcs))
-        raw += b"".join(struct.pack(">I", 1) for _ in crcs)
-        raw += b"".join(struct.pack(">H", 1) for _ in crcs)
-        raw += b"".join(struct.pack(">H", 0) for _ in crcs)
-        return box(raw)
-
-    def jcache(folder, crcs, rows):
-        os.makedirs(folder, exist_ok=True)
-        con = sqlite3.connect(os.path.join(folder, "js5-99.jcache"))
-        con.executescript(openrs2.SCHEMA)
-        if crcs is not None:
-            con.execute("insert or replace into cache_index values (1, ?, 0, 0)", (index(crcs),))
-        for g, (data, crc) in rows.items():
-            con.execute("insert or replace into cache values (?, ?, 1, ?)", (g, box(data), cf.stored_crc(crc)))
-        con.commit()
-        con.close()
-
-    def fresh():
-        for con in cf._OPEN.values():
-            con.close()
-        for kept in (cf._OPEN, cf._DESCRIPTORS, cf._WANT, cf._STORED):
-            kept.clear()
-
-    tmp = tempfile.mkdtemp()
-    game, over = os.path.join(tmp, "game"), os.path.join(tmp, "openrs2")
-    saved, saved_net = (cf.GAME, cf.OVERLAY), (openrs2._index, openrs2._fetch)
-    fresh()
-    cf.GAME, cf.OVERLAY = game, over
-    try:
-        # client groups: stale, current, absent, ahead
-        jcache(game, {1: 101, 2: 200, 3: 300, 4: 402}, {1: (b"old copy", 100), 2: (b"same copy", 200), 4: (b"old four", 400)})
-        jcache(over, {1: 100, 2: 200, 4: 400}, {})
-        theirs = {1: 101, 2: 200, 3: 300, 4: 401}
-        openrs2._index = lambda cache_id, major: (index(theirs), cf._descriptor(cf.unwrap(index(theirs))))
-        openrs2._fetch = lambda cache_id, major, minor, crc: (minor, box(b"new copy"), True)
-        fresh()
-        got, want = openrs2.lagging(1, 99, game)
-        check("openrs2 lag: only the group whose current copy OpenRS2 has and nobody holds", want, [1])
-        openrs2._store({"id": 1}, 99, None, got, want, say=lambda msg: None)
-        fresh()
-        check("openrs2 lag: then the group comes from the overlay by the client's own index",
-              (cf.group(99, 1, game), cf.descriptor(99, game)[1]["crc"]), (b"new copy", 101))
-        check("openrs2 lag: and nothing is left to fetch", openrs2.lagging(1, 99, game)[1], [])
-        # the 11-07 js5-2: written last, index table empty
-        con = sqlite3.connect(os.path.join(game, "js5-99.jcache"))
-        con.execute("delete from cache_index")
-        con.commit()
-        con.close()
-        jcache(over, {1: 101, 2: 200}, {})
-        os.utime(os.path.join(over, "js5-99.jcache"), (1000, 1000))
-        fresh()
-        check("openrs2 lag: a client file with no index reads the overlay's, though written later",
-              sorted(cf.descriptor(99, game)), [1, 2])
-    finally:
-        openrs2._index, openrs2._fetch = saved_net
-        fresh()
-        cf.GAME, cf.OVERLAY = saved
-        shutil.rmtree(tmp, ignore_errors=True)
-
-
         check("handback: two files on one line with a comma are two files",
               handback.problems("## Handback\nstatus: done\nfile: %s, %s\nran: lua test/mine.lua\n" % (mine, other),
                                 two_tr, root), [])
@@ -3911,7 +4785,7 @@ def test_protocol():
           sorted(["rs3_research"] + [n for n, a in theirs.items() if not a.get("readOnlyHint", False)]))
     outward = sorted(t["name"] for t in tools if t["annotations"].get("openWorldHint"))
     check("protocol: only the ones that fetch are open world", outward,
-          sorted(["rs3_wiki", "rs3_research"] + [n for n, a in theirs.items() if a.get("openWorldHint")]))
+          sorted(["rs3_wiki", "rs3_dropsim", "rs3_research"] + [n for n, a in theirs.items() if a.get("openWorldHint")]))
 
     call = mod.handle({"method": "tools/call",
                        "params": {"name": "rs3_var", "arguments": {"id": "-60893"}}})
@@ -4138,7 +5012,9 @@ TESTS = [test_everything_compiles, test_escape_guard, test_brief_features_logged
          test_toolset_file, test_toolsets, test_spill_and_brief, test_answer_size, test_resources,
          test_continuation, test_protocol, test_claims,
          test_drift_runs, test_scan_cache, test_script_index, test_vars, test_iface, test_iface_live, test_iface_live_second_log,
-         test_cache, test_index, test_invariants, test_opcode_specs, test_update_check, test_name_lists, test_quests, test_sprites, test_maplocs, test_maptiles, test_mapwalk, test_mapnear, test_mapscene, test_worldaudit, test_memo, test_agent_view, test_dev_loop, test_zone, test_zone_ui, test_research_store, test_citation_check, test_research_find, test_research_network, test_research_cli, test_research_review, test_research_source_is_not_html, test_research_json_reads_as_text, test_research_gate, test_gateway, test_chat, test_runner, test_context, test_judge, test_unseen_numbers_and_files, test_claim_head, test_second_opinion, test_labels, test_all_registered,test_maprender, test_big_model, test_sprite_names, test_textures, test_docs, test_wiki_offline, test_dds_rounding, test_kept_numbers, test_likeliest, test_stack_context_sets_aside_unread, test_stack_ties_two_unknowns, test_stack_ties_ops_of_one_script, test_overlay_reads_the_newer_copy, test_openrs2_fetches_what_the_client_lags_on, test_js5_groups_split_and_never_vanish, test_new_opcodes_are_learned, test_a_failed_decode_keeps_its_row, test_live_dumps_list_each_component_once, test_name_lists_take_the_clients_names, test_literal_search_says_the_index_narrowed_it, test_a_beta_cache_stays_beta, test_changed_groups, test_refresh_matches_extract, test_calibration, test_script_names, test_cross_tool, test_regressions, test_reader_widths]
+         test_cache, test_index, test_invariants, test_opcode_specs, test_update_check, test_name_lists, test_quests, test_sprites, test_maplocs, test_maptiles, test_mapwalk, test_mapnear, test_mapscene, test_worldaudit, test_memo, test_agent_view, test_dev_loop, test_zone, test_zone_ui, test_research_store, test_citation_check, test_research_find, test_research_network, test_research_cli, test_research_review, test_research_source_is_not_html, test_research_json_reads_as_text, test_research_gate, test_gateway, test_chat, test_runner, test_context, test_judge, test_unseen_numbers_and_files, test_claim_head, test_second_opinion, test_labels, test_all_registered,test_maprender, test_big_model, test_sprite_names, test_textures, test_docs, test_wiki_offline, test_dds_rounding, test_kept_numbers, test_likeliest, test_stack_context_sets_aside_unread, test_stack_ties_two_unknowns, test_stack_ties_ops_of_one_script, test_overlay_reads_the_newer_copy, test_openrs2_fetches_what_the_client_lags_on, test_js5_groups_split_and_never_vanish, test_new_opcodes_are_learned, test_a_failed_decode_keeps_its_row, test_live_dumps_list_each_component_once, test_name_lists_take_the_clients_names, test_literal_search_says_the_index_narrowed_it, test_a_beta_cache_stays_beta, test_changed_groups, test_refresh_matches_extract, test_calibration, test_script_names, test_cross_tool, test_regressions,
+         test_wikiexpand, test_wikidrops, test_dropguess, test_dropstats, test_droplogsave, test_dropsim, test_dropsim_real,
+         test_droptable, test_dropexport, test_reader_widths]
 
 
 _TIMES = []

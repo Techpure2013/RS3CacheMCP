@@ -1,0 +1,90 @@
+{{Infobox Monster
+|name = Abyssal demon
+|level = 98
+|id = 1615, 29342
+}}
+'''Abyssal demons''' are a type of demon. From the RuneScape Wiki, CC BY-NC-SA 3.0, trimmed to its drops.
+
+==Drops==
+{{DropLogProject|jagex=yes}}
+
+{{Average drop value}}
+
+===100%===
+{{DropsTableHead}}
+{{DropsLine|name=Infernal ashes|quantity=1|rarity=Always}}
+{{DropsLine|name=Binding contract (abyssal demon)|quantity=1|rarity=Always|raritynotes={{DropNote|Requires a minimum of 85 [[Summoning]], 85 [[Slayer]] and a [[binding contract]].}}}}
+{{DropsTableBottom}}
+
+===Pre-roll===
+These items are rolled before other drops and replace any other drops if successful.
+
+{{DropsTableHead}}
+{{DropsLine|name=Abyssal wand|quantity=1|rarity=1/6104|altrarity=1/6042|raritynotes={{DropNote|name=abby|Can only be dropped during a task.}}}}
+{{DropsLine|name=Abyssal orb|quantity=1|rarity=1/6104|altrarity=1/6042|raritynotes={{DropNote|name=abby}}}}
+{{DropsLine|name=Abyssal whip|quantity=1|rarity=1/1024|altrarity=1/993}}
+{{DropsTableBottom}}
+
+===Gems===
+{{DropsTableHead}}
+{{DropsLine|name=Uncut ruby|quantity=1|rarity=14/128}}
+{{DropsLine|name=Uncut diamond|quantity=1|rarity=6/128}}
+{{DropsLine|name=Uncut dragonstone|quantity=1|rarity=2/128}}
+{{DropsTableBottom}}
+
+===Stone spirits===
+{{DropsTableHead}}
+{{DropsLine|name=Orichalcite stone spirit|quantity=1|rarity=4/128}}
+{{DropsLine|name=Phasmatite stone spirit|quantity=1|rarity=4/128}}
+{{DropsTableBottom}}
+
+===Salvage===
+{{DropsTableHead}}
+{{DropsLine|name=Medium bladed adamant salvage|quantity=1|rarity=12/128}}
+{{DropsLine|name=Tiny spiky rune salvage|quantity=1|rarity=8/128}}
+{{DropsLine|name=Tiny plated rune salvage|quantity=1|rarity=4/128}}
+{{DropsLine|name=Large plated rune salvage|quantity=1|rarity=4/128}}
+{{DropsTableBottom}}
+
+===Coins===
+{{DropsTableHead}}
+{{DropsLine|name=Coins|quantity=1920-2880|rarity=18/128}}
+{{DropsLine|name=Coins|quantity=2400-3600|rarity=14/128}}
+{{DropsTableBottom}}
+
+===Other===
+{{DropsTableHead}}
+{{DropsLine|name=Shark|quantity=1|rarity=14/128}}
+{{DropsLine|name=Pure essence|quantity=72-88 (noted)|rarity=12/128}}
+{{DropsLine|name=Magic logs|quantity=6 (noted)|rarity=6/128}}
+{{DropsLine|name=Fire orb|quantity=2 (noted)|rarity=6/128}}
+{{DropsTableBottom}}
+
+===Rare drop table===
+{{Rare drop table|1/150}}
+
+===Tertiary===
+{{DropsTableHead}}
+{{DropsLineBoneFragments|slayer_level=85}}
+{{DropsLine|name=Ferocious ring (5)|quantity=1|rarity=1/160|raritynotes={{DropNote|Only in [[Kuradal's Dungeon]].}}|gemw=no}}
+{{DropsLine|name=Sealed clue scroll (hard)|quantity=1|rarity=1/128|gemw=no}}
+{{DropsLineTriskelion|altrarity=1/1940}}{{DropsLine|name=Abyssal head|quantity=1|rarity=1/6000|altrarity=1/2910|gemw=no}}
+{{DropsLineEffigy|level=98}}
+{{DropsLineSpiritGems}}
+{{DropsLineMimic|level=98}}
+{{DropsTableBottom}}
+
+====Charms====
+{{CharmDropTable
+|quantity = 1
+|gold = 89.579/1000
+|green = 44.79/1000
+|crimson = 313.527/1000
+|blue = 8.958/1000
+}}
+
+===Wilderness drop table===
+{{Wilderness shared loot table|level=98}}
+
+==Products==
+{{Uses facility list}}

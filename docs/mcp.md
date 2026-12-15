@@ -21,7 +21,7 @@ follow it and are the resource `rs3://guide/tools`.
 anything a program it starts prints, lands on stderr instead.
 
 **Tools.** Apps get every tool in the groups `RS3_TOOLSETS` allows, with a description, its
-arguments, and hints about whether it only reads. `rs3_wiki` is marked as going online.
+arguments, and hints about whether it only reads. `rs3_wiki` and `rs3_dropsim` are marked as going online.
 [Tools](tools.md) lists them all.
 
 **Resources.** Some apps attach context instead of calling tools. For those there's:

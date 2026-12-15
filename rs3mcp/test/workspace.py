@@ -12,6 +12,12 @@ import os
 
 from rs3mcp import addons, cachefile, common
 
+
+def _drop_log_save():
+    from rs3mcp import droplogsave
+    return bool(droplogsave.found())
+
+
 NEEDS = {
     "name lists": (lambda: common.name_lists() is not None,
                    "the config name lists (RS3MCP_NAMES, a folder of `Vars - <type>.csv`)"),
@@ -20,6 +26,7 @@ NEEDS = {
                        "a previous database, which only a second rebuild leaves"),
     "live cache": (lambda: not cachefile.BETA,
                    "the live game cache, which these numbers were measured on (RS3MCP_GAME_CACHE is the beta's)"),
+    "drop log save": (_drop_log_save, "a Drop Log save in the game client's PluginData.db"),
 }
 
 

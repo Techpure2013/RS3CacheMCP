@@ -267,6 +267,8 @@ def main():
     hit("rs3_cache_diff", [{"type": t, "limit": 5} for t in ("items","objects","npcs")])
     hit("rs3_script_read", [{"script": str(i)} for i in rnd.sample(range(0, 4000), 20)])
 
+    hit("rs3_dropsim", [{}])
+
     # a tool nobody soaks fails where nobody sees
     SKIP = {"rs3_wiki": "goes to the network, and the courtesy gap makes a soak antisocial",
         "rs3_research": "would fetch the web at random"}

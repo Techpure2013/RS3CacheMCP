@@ -6,8 +6,9 @@ and clientscript. It builds it all from the cache the game has already downloade
 You can look things up yourself from a terminal. Or you can add it to an AI app like Claude, Cursor,
 VS Code or LM Studio, and the AI can look things up for you.
 
-Everything stays on your computer. Two things reach the internet and nothing else: `rs3_wiki`, when
-you ask it for a wiki page, and a check twice an hour asking GitHub whether there is a newer
+Everything stays on your computer. Two things reach the internet and nothing else: the wiki, when
+you ask `rs3_wiki` or `rs3_dropsim` for a page it hasn't stored yet, and a check twice an hour
+asking GitHub whether there is a newer
 version of rs3cache. That check sends nothing about you, and `RS3_UPDATES=off` stops it.
 
 The full docs are in [docs](docs/README.md).

@@ -47,7 +47,7 @@ from rs3mcp import gateway
 from rs3mcp import howto
 from rs3mcp import resources
 from rs3mcp import updates
-from rs3mcp import (cache, collision, families, cachediff, drift, quests, research, scriptrefs,
+from rs3mcp import (cache, collision, dropsim, families, cachediff, drift, quests, research, scriptrefs,
                     dbtable, iface, script, trace, transports, vars, wiki)
 
 PROTOCOL = "2025-11-25"
@@ -55,7 +55,7 @@ PROTOCOL = "2025-11-25"
 SPOKEN = (PROTOCOL, "2025-06-18", "2025-03-26", "2024-11-05")
 
 FAMILIES = [cache, families, trace, cachediff, scriptrefs, script, vars, dbtable, iface, wiki, drift,
-            research, collision, transports, quests]
+            research, collision, transports, quests, dropsim]
 FAMILIES += addons.families()
 
 TOOLS = []
@@ -99,7 +99,7 @@ def unprefixed(name):
 # more copy to go stale, and a new tool would default to belonging nowhere.
 SETS = {
     "cache": ("cache", "families", "trace", "cachediff"),
-    "docs": ("wiki",),
+    "docs": ("wiki", "dropsim"),
     "scripts": ("script", "scriptrefs"),
     "game": ("vars", "iface", "dbtable", "quests"),
     "meta": ("howto", "drift", "research", "collision", "transports"),
@@ -156,6 +156,7 @@ def wanted_sets():
 # the default below. A wrong readOnlyHint is a safety claim that is false, hence a list.
 SIDE_EFFECTS = {
     "rs3_wiki": {"readOnlyHint": True, "openWorldHint": True},
+    "rs3_dropsim": {"readOnlyHint": True, "openWorldHint": True},
     "rs3_research": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": False, "openWorldHint": True},
 }
 # an add-on names its own writers, since it is the one that knows
@@ -383,6 +384,7 @@ def selftest():
          lambda r: "%d hits over %d files" % (r["found"], r["filesScanned"])),
         ("rs3_script_read", {"script": "0"}, lambda r: "script 0 is %s" % r.get("tag")),
         ("rs3_wiki", {}, lambda r: "%d pages cached" % r["cachedPages"]),
+        ("rs3_dropsim", {}, lambda r: "%d Drop Log saves found" % len(r["saves"])),
         ("rs3_iface", {"id": "18612224"},
          lambda r: "packed splits to %s in %s" % (r["at"], r["name"])),
         ("rs3_var", {"id": "-60893"},

@@ -1,0 +1,20 @@
+{{Infobox Monster
+|name = Test garden
+|id = 900012
+}}
+A made-up monster for the drop simulator's tests: seeds a seedicide takes, one it leaves, and one
+dropped only on a Slayer task.
+
+==Drops==
+{{DropLogProject|jagex=yes}}
+===Main===
+{{DropsTableHead}}
+{{DropsLine|name=Coins|quantity=10|rarity=80/128}}
+{{DropsLine|name=Potato seed|quantity=1|rarity=8/128}}
+{{DropsLine|name=Onion seed|quantity=1|rarity=8/128}}
+{{DropsLine|name=Cabbage seed|quantity=1|rarity=8/128}}
+{{DropsLine|name=Crystal seed|quantity=1|rarity=8/128}}
+{{DropsLine|name=Raptor seed|quantity=1|rarity=8/128|raritynotes={{DropNote|Only dropped during a Slayer assignment given by the Raptor.}}}}
+{{DropsLine|name=Grimy guam|quantity=1|rarity=8/128}}
+{{DropsTableBottom}}
+==Trivia==

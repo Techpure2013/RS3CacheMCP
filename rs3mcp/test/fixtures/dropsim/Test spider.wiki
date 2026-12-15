@@ -1,0 +1,24 @@
+{{Infobox Monster
+|name = Test spider
+|id = 900002
+}}
+A made-up monster for the drop simulator's tests: a page name with the wiki's disambiguation, a
+pre-roll that stops once the item is owned, and a slot that drops nothing.
+
+==Drops==
+{{DropLogProject|jagex=yes}}
+===100%===
+{{DropsTableHead}}
+{{DropsLine|name=Spider bones (Test spider)|quantity=1|rarity=Always}}
+{{DropsTableBottom}}
+===Pre-roll===
+{{DropsTableHead}}
+{{DropsLine|name=Mask piece|quantity=1|rarity=1/3|altrarity=Never|raritynotes={{DropNote|Not dropped if the player has one.}}}}
+{{DropsTableBottom}}
+===Main===
+{{DropsTableHead}}
+{{DropsLine|name=Nothing|quantity=|rarity=32/128}}
+{{DropsLine|name=Coins|quantity=10|rarity=64/128}}
+{{DropsLine|name=Silk|quantity=1|rarity=32/128}}
+{{DropsTableBottom}}
+==Trivia==

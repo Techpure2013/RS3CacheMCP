@@ -1,0 +1,7 @@
+<includeonly>{{DropsTableHead|version={{{version|}}}|bucket={{{bucket|}}}}}<!--
+-->{{#if:{{{abyssal|}}}|{{DropsLine|name=Abyssal charm|quantity={{{abyssalqty|{{{quantity|1}}}}}}|rarity={{#invoke:CharmSF|_main|{{{abyssal|}}}}}|rolls={{{rolls|}}}|members={{#if:{{{members|}}}|{{{members}}}|{{#if:{{{f2p|}}}|yes}}}}|gemw=No}}}}<!--
+-->{{#ifeq:{{{gold|0}}}|0||{{DropsLine|name=Gold charm|quantity={{{goldqty|{{{quantity|1}}}}}}|rarity={{#invoke:CharmSF|_main|{{{gold|}}}}}|rolls={{{rolls|}}}|members={{{members|}}}|gemw=No}}}}<!--
+-->{{#ifeq:{{{green|0}}}|0||{{DropsLine|name=Green charm|quantity={{{greenqty|{{{quantity|1}}}}}}|rarity={{#invoke:CharmSF|_main|{{{green|}}}}}|rolls={{{rolls|}}}|members={{#if:{{{members|}}}|{{{members}}}|{{#if:{{{f2p|}}}|yes}}}}|gemw=No}}}}<!--
+-->{{#ifeq:{{{crimson|0}}}|0||{{DropsLine|name=Crimson charm|quantity={{{crimsonqty|{{{quantity|1}}}}}}|rarity={{#invoke:CharmSF|_main|{{{crimson|}}}}}|rolls={{{rolls|}}}|members={{#if:{{{members|}}}|{{{members}}}|{{#if:{{{f2p|}}}|yes}}}}|gemw=No}}}}<!--
+-->{{#ifeq:{{{blue|0}}}|0||{{DropsLine|name=Blue charm|quantity={{{blueqty|{{{quantity|1}}}}}}|rarity={{#invoke:CharmSF|_main|{{{blue|}}}}}|rolls={{{rolls|}}}|members={{#if:{{{members|}}}|{{{members}}}|{{#if:{{{f2p|}}}|yes}}}}|gemw=No}}}}
+{{DropsTableBottom}}</includeonly><noinclude>From the RuneScape Wiki's Template:CharmDropTable, CC BY-NC-SA 3.0.</noinclude>

@@ -1,0 +1,14 @@
+{{Infobox Monster
+|name = Test guard
+|id = 900014
+}}
+A made-up guard for the drop simulator's tests, killed alongside Test general.
+
+==Drops==
+{{DropLogProject|jagex=yes}}
+===Main===
+{{DropsTableHead}}
+{{DropsLine|name=Coins|quantity=100|rarity=64/128}}
+{{DropsLine|name=Steel arrow|quantity=10|rarity=64/128}}
+{{DropsTableBottom}}
+==Trivia==

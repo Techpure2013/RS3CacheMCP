@@ -164,9 +164,16 @@ def _split_params(body):
     return out
 
 
+def uncommented(text):
+    """The page without its <!-- --> comments, which the wiki never shows. A rate commented out
+    inside a drop line holds a | that would split the line."""
+    return re.sub(r"<!--.*?(?:-->|$)", "", text or "", flags=re.S)
+
+
 def templates(text, name):
     """Every {{name|...}} on the page, as dicts. Brace matched, because a drop line can carry a
     nested template in its rarity field."""
+    text = uncommented(text)
     out = []
     pat = re.compile(r"\{\{\s*" + re.escape(name) + r"\s*(\||\})", re.I)
     for m in pat.finditer(text or ""):

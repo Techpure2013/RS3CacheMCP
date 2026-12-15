@@ -1,0 +1,18 @@
+{{Infobox Monster
+|name = Test general
+|id = 900013
+}}
+A made-up boss for the drop simulator's tests, killed alongside Test guard.
+
+==Drops==
+{{DropLogProject|jagex=yes}}
+===100%===
+{{DropsTableHead}}
+{{DropsLine|name=Big bones|quantity=1|rarity=Always}}
+{{DropsTableBottom}}
+===Main===
+{{DropsTableHead}}
+{{DropsLine|name=Coins|quantity=1000|rarity=64/128}}
+{{DropsLine|name=Holy potion|quantity=1|rarity=64/128}}
+{{DropsTableBottom}}
+==Trivia==

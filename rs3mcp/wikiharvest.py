@@ -3,6 +3,7 @@ Bulk wiki pull, into the same store rs3_wiki reads.
 
     python rs3mcp/wikiharvest.py quests
     python rs3mcp/wikiharvest.py monsters items scenery
+    python rs3mcp/wikiharvest.py droplines
     python rs3mcp/wikiharvest.py --list
 
 Courtesy: one request per second, never parallel, skip anything already
@@ -24,6 +25,7 @@ import urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 from rs3mcp.wiki import _db, API, STORE, UA, GAP  # noqa
+from rs3mcp.wikidrops import rate  # noqa
 
 BATCH = 50
 _LAST = [0.0]
@@ -120,16 +122,59 @@ def fetch(titles):
     return got
 
 
+def droplines():
+    """Every drop line the wiki shows, out of its dropsline bucket, 5000 a request. Rows keep the
+    bucket's order, which is page order, so seq also says roughly how new a page is."""
+    fields = "'page_name','page_name_sub','item_name','rare_drop_table','drop_json'"
+    rows, step = [], 5000
+    while True:
+        d = _get({"action": "bucket", "query": "bucket('dropsline').select(%s).limit(%d).offset(%d).run()"
+                  % (fields, step, len(rows))})
+        got = (d or {}).get("bucket")
+        if got is None:
+            print("    request failed at row %d, nothing replaced" % len(rows), flush=True)
+            return 0
+        rows += got
+        print("      %d lines..." % len(rows), flush=True)
+        if len(got) < step:
+            break
+    return store_droplines(rows)
+
+
+def store_droplines(rows):
+    """Bucket rows into the dropline table, replacing what was there."""
+    conn = _db()
+    conn.execute("create table if not exists dropline (seq integer primary key, page text, sub text, "
+                 "item text, rarity text, num integer, den integer, level integer, combat integer, "
+                 "rdt integer)")
+    conn.execute("delete from dropline")
+    for seq, row in enumerate(rows):
+        d = json.loads(row["drop_json"])
+        p = rate(d.get("Rarity") or "")
+        levels = [x for group in d.get("Drop level") or [] if isinstance(group, list)
+                  for x in group if isinstance(x, (int, float))]
+        conn.execute("insert into dropline values (?,?,?,?,?,?,?,?,?,?)", (
+            seq, row["page_name"], row.get("page_name_sub") or row["page_name"], row["item_name"],
+            d.get("Rarity"), p.numerator if p is not None else None, p.denominator if p is not None else None,
+            int(max(levels)) if levels else None, int("combat" in (d.get("Drop type") or [])),
+            int(str(row.get("rare_drop_table")).lower() in ("1", "true"))))
+    conn.commit()
+    return len(rows)
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     if "--list" in sys.argv or not args:
-        print("sets: " + ", ".join(sorted(SETS)))
+        print("sets: droplines, " + ", ".join(sorted(SETS)))
         conn = _db()
         n = conn.execute("select count(*) from page where missing=0").fetchone()[0]
         print("stored: %d pages" % n)
         return
     t0 = time.time()
     for name in args:
+        if name == "droplines":
+            print("  droplines: %d stored" % droplines(), flush=True)
+            continue
         cats = SETS.get(name)
         if not cats:
             print("  unknown set: %s" % name)

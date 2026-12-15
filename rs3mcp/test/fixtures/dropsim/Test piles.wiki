@@ -1,0 +1,27 @@
+{{Infobox Monster
+|name = Test piles
+|id = 900007
+}}
+A made-up boss for the drop simulator's tests: five drop piles shared out among a team, and an
+energy rolled on every pile, which counts how many piles a player got.
+
+==Drop mechanics==
+When defeated, the test boss drops five drop piles, one for each phase.
+
+==Drops==
+{{DropLogProject|jagex=yes}}
+===Energy===
+{{DropsTableHead}}
+{{DropsLine|name=Boss energy|quantity=2|rarity=4/5}}
+{{DropsTableBottom}}
+===Pre-roll===
+{{DropsTableHead}}
+{{DropsLine|name=Boss wand|quantity=1|rarity=1/200}}
+{{DropsLine|name=Boss pet rock|quantity=1|rarity=1/500|raritynotes={{DropNote|1/500 per kill.}}}}
+{{DropsTableBottom}}
+===Main===
+{{DropsTableHead}}
+{{DropsLine|name=Coins|quantity=100|rarity=64/128}}
+{{DropsLine|name=Big bones|quantity=1|rarity=64/128}}
+{{DropsTableBottom}}
+==Trivia==

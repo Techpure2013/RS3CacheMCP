@@ -1,0 +1,1 @@
+<noinclude>{{DropsTableHead}}</noinclude>{{DropsLine|name=Bone fragments|members={{{members|}}}|quantity=1|rarity={{{slayer_level|1}}}/150|raritynotes={{DropNote|Only dropped during a [[Slayer assignment]] given by [[the Raptor]].}}|gemw=No}}<noinclude>{{DropsTableBottom}} From the RuneScape Wiki's Template:DropsLineBoneFragments, CC BY-NC-SA 3.0.</noinclude>
