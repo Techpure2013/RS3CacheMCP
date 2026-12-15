@@ -13,8 +13,10 @@ cachefile reads them over the client's. The client's own files are never written
 
 Politeness: an identifying User-Agent, four requests at a time, the cache list only re-read when
 it changed (If-None-Match), and nothing fetched twice. Once a cache has been synced whole, the next
-run stops at the cache list until OpenRS2 has a newer one. A group is only kept if its bytes hash
-to the crc OpenRS2's index gives it.
+run fetches nothing new until OpenRS2 has a newer one, except for an archive the client wrote after
+it: there the client's own index is the newer, and the copies it names but has not downloaded yet
+are fetched when OpenRS2 has them (lagging). A group is only kept if its bytes hash to the crc
+OpenRS2's index gives it.
 """
 
 import concurrent.futures
@@ -104,12 +106,14 @@ def behind(cache_id, major, root=None):
 
     A group is fetched when OpenRS2's index gives it a crc that neither the client's copy nor the
     overlay's has: changed or new. One the client never downloaded and nothing changed stays
-    absent, as it always has."""
+    absent, as it always has. With no client index, what changed is measured from the overlay's
+    index of the last sync; with neither, only a group one of them has held is fetched. Measured
+    from nothing, js5-8's index emptied on 11-07 asked for 36,599 sprites."""
     root = root or cachefile.GAME
     blob, theirs = _index(cache_id, major)
     if theirs is None:
         return blob, None, []
-    ours = cachefile._descriptor(cachefile.unwrap(_client_index(root, major))) or {}
+    ours = cachefile._descriptor(cachefile.unwrap(_client_index(root, major) or _overlay_index(major))) or {}
     have = {}
     for con in (cachefile._open(root, major), cachefile._open(cachefile.OVERLAY, major)):
         if con is not None:
@@ -117,8 +121,51 @@ def behind(cache_id, major, root=None):
                 have.setdefault(key, set()).add(crc)
     want = [g for g, v in sorted(theirs.items())
             if (g not in ours or ours[g]["crc"] != v["crc"])
-            and cachefile.stored_crc(v["crc"]) not in have.get(g, ())]
+            and cachefile.stored_crc(v["crc"]) not in have.get(g, ())
+            and (ours or g in have)]
     return blob, theirs, want
+
+
+def lagging(cache_id, major, root=None):
+    """(OpenRS2's descriptor, [groups to fetch]) for an archive the client wrote after OpenRS2's
+    newest cache, so the client's index is the newer one. The client streams groups: after an
+    update it holds the new index and, for days, an old copy of a group it has not needed yet, which
+    no longer unpacks against that index. Fetched: a group the client's index names at a crc that
+    neither the client nor the overlay holds, that one of them has held before, and that OpenRS2
+    has at that very crc."""
+    root = root or cachefile.GAME
+    ours = cachefile._descriptor(cachefile.unwrap(_client_index(root, major))) or {}
+    _blob, theirs = _index(cache_id, major)
+    if theirs is None:
+        return None, []
+    have = {}
+    for con in (cachefile._open(root, major), cachefile._open(cachefile.OVERLAY, major)):
+        if con is not None:
+            for key, crc in con.execute("select KEY, CRC from cache"):
+                have.setdefault(key, set()).add(crc)
+    want = [g for g, v in sorted(ours.items())
+            if g in have and cachefile.stored_crc(v["crc"]) not in have[g]
+            and g in theirs and theirs[g]["crc"] == v["crc"]]
+    return theirs, want
+
+
+def _overlay_index(major):
+    con = cachefile._open(cachefile.OVERLAY, major)
+    try:
+        row = con and con.execute("select DATA from cache_index where KEY = 1").fetchone()
+    except sqlite3.Error:
+        row = None
+    return row[0] if row else None
+
+
+def _overlay_has(major, blob):
+    """Whether the overlay already holds this very index."""
+    con = cachefile._open(cachefile.OVERLAY, major)
+    try:
+        row = con and con.execute("select CRC from cache_index where KEY = 1").fetchone()
+    except sqlite3.Error:
+        row = None
+    return bool(row) and row[0] == cachefile.stored_crc(_crc(blob))
 
 
 def _client_index(root, major):
@@ -149,27 +196,40 @@ def sync(majors, check=False, say=print, root=None):
         last = json.load(io.open(done, encoding="utf-8"))
     except (OSError, ValueError):
         last = {}
-    if last.get("cache") == cache["id"] and sorted(last.get("archives", ())) == sorted(set(majors)):
-        say("openrs2: already up to cache %d, nothing to fetch" % cache["id"])
-        return {}
+    synced = last.get("cache") == cache["id"] and sorted(last.get("archives", ())) == sorted(set(majors))
     made = _stamp(cache["timestamp"])
     say("openrs2: cache %d, build %s, %s" % (cache["id"], ".".join(
         str(b.get("major")) + ("." + str(b["minor"]) if b.get("minor") is not None else "")
         for b in cache.get("builds") or []) or "?", cache["timestamp"][:19]))
     got, whole = {}, True
     for major in sorted(set(majors)):
-        if cachefile._mtime(root, major) > made:
+        indexed = _client_index(root, major) is not None
+        if indexed and cachefile._mtime(root, major) > made:
+            # client index newer: its missing copies
+            theirs, want = lagging(cache["id"], major, root)
+            if want:
+                got[major] = want
+                say("openrs2: archive %-3d %5d group(s) the client's index wants but it holds an older copy of, "
+                    "e.g. %s" % (major, len(want), want[:6]))
+                if not check:
+                    _store(cache, major, None, theirs, want, say)
+            continue
+        if synced and indexed:
             continue
         blob, theirs, want = behind(cache["id"], major, root)
         if theirs is None:
             say("openrs2: archive %d has no index there, skipped" % major)
             continue
-        if not want and _client_index(root, major) is not None:
+        if not want and indexed:
             continue
         got[major] = want
         if want:
             say("openrs2: archive %-3d %5d group(s) behind, e.g. %s" % (major, len(want), want[:6]))
-        if check or not want:
+        elif not _overlay_has(major, blob):
+            say("openrs2: archive %-3d the client holds no index, so OpenRS2's is taken" % major)
+        else:
+            continue
+        if check:
             continue
         if not _store(cache, major, blob, theirs, want, say):
             whole = False
@@ -199,9 +259,12 @@ def _store(cache, major, blob, theirs, want, say):
             v = theirs[minor]
             con.execute("insert or replace into cache values (?,?,?,?)",
                         (minor, data, v["version"], cachefile.stored_crc(v["crc"])))
-    raw = cachefile.unwrap(blob)
-    revision = int.from_bytes(raw[1:5], "big") if raw and raw[0] >= 6 else 0
-    if not bad:
+    if blob is None:
+        # an older index would win on mtime
+        con.execute("delete from cache_index")
+    elif not bad:
+        raw = cachefile.unwrap(blob)
+        revision = int.from_bytes(raw[1:5], "big") if raw and raw[0] >= 6 else 0
         con.execute("insert or replace into cache_index values (1,?,?,?)",
                     (blob, revision, cachefile.stored_crc(_crc(blob))))
     con.commit()

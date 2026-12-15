@@ -3153,6 +3153,85 @@ def test_handback():
         io.open(two_tr, "w", encoding="utf-8").write("".join(json.dumps(r) + "\n" for r in [
             use(1, "Bash", command="lua test/mine.lua"), res(1, "1 passed, 0 failed"),
             use(2, "Write", file_path=mine), res(2, "ok"), use(3, "Write", file_path=other), res(3, "ok")]))
+def test_openrs2_fetches_what_the_client_lags_on():
+    """The 2026-11-07 rebuild found 867 config records that would not unpack: the client had the
+    10-28 index and its 10-15 copies of those groups, and the sync skipped every archive the client
+    wrote after OpenRS2's newest cache. Such an archive now fetches the copies its own index names
+    and nobody holds, and the overlay's older index is dropped so it cannot win on file time."""
+    import shutil
+    import sqlite3
+    import struct
+    from rs3mcp import cachefile as cf, openrs2
+
+    def box(raw):
+        return bytes([0]) + struct.pack(">I", len(raw)) + raw
+
+    def index(crcs):
+        raw = bytes([7]) + struct.pack(">IBH", 1, 0, len(crcs))
+        prev = 0
+        for g in sorted(crcs):
+            raw += struct.pack(">H", g - prev)
+            prev = g
+        raw += b"".join(struct.pack(">I", crcs[g]) for g in sorted(crcs))
+        raw += b"".join(struct.pack(">I", 1) for _ in crcs)
+        raw += b"".join(struct.pack(">H", 1) for _ in crcs)
+        raw += b"".join(struct.pack(">H", 0) for _ in crcs)
+        return box(raw)
+
+    def jcache(folder, crcs, rows):
+        os.makedirs(folder, exist_ok=True)
+        con = sqlite3.connect(os.path.join(folder, "js5-99.jcache"))
+        con.executescript(openrs2.SCHEMA)
+        if crcs is not None:
+            con.execute("insert or replace into cache_index values (1, ?, 0, 0)", (index(crcs),))
+        for g, (data, crc) in rows.items():
+            con.execute("insert or replace into cache values (?, ?, 1, ?)", (g, box(data), cf.stored_crc(crc)))
+        con.commit()
+        con.close()
+
+    def fresh():
+        for con in cf._OPEN.values():
+            con.close()
+        for kept in (cf._OPEN, cf._DESCRIPTORS, cf._WANT, cf._STORED):
+            kept.clear()
+
+    tmp = tempfile.mkdtemp()
+    game, over = os.path.join(tmp, "game"), os.path.join(tmp, "openrs2")
+    saved, saved_net = (cf.GAME, cf.OVERLAY), (openrs2._index, openrs2._fetch)
+    fresh()
+    cf.GAME, cf.OVERLAY = game, over
+    try:
+        # client groups: stale, current, absent, ahead
+        jcache(game, {1: 101, 2: 200, 3: 300, 4: 402}, {1: (b"old copy", 100), 2: (b"same copy", 200), 4: (b"old four", 400)})
+        jcache(over, {1: 100, 2: 200, 4: 400}, {})
+        theirs = {1: 101, 2: 200, 3: 300, 4: 401}
+        openrs2._index = lambda cache_id, major: (index(theirs), cf._descriptor(cf.unwrap(index(theirs))))
+        openrs2._fetch = lambda cache_id, major, minor, crc: (minor, box(b"new copy"), True)
+        fresh()
+        got, want = openrs2.lagging(1, 99, game)
+        check("openrs2 lag: only the group whose current copy OpenRS2 has and nobody holds", want, [1])
+        openrs2._store({"id": 1}, 99, None, got, want, say=lambda msg: None)
+        fresh()
+        check("openrs2 lag: then the group comes from the overlay by the client's own index",
+              (cf.group(99, 1, game), cf.descriptor(99, game)[1]["crc"]), (b"new copy", 101))
+        check("openrs2 lag: and nothing is left to fetch", openrs2.lagging(1, 99, game)[1], [])
+        # the 11-07 js5-2: written last, index table empty
+        con = sqlite3.connect(os.path.join(game, "js5-99.jcache"))
+        con.execute("delete from cache_index")
+        con.commit()
+        con.close()
+        jcache(over, {1: 101, 2: 200}, {})
+        os.utime(os.path.join(over, "js5-99.jcache"), (1000, 1000))
+        fresh()
+        check("openrs2 lag: a client file with no index reads the overlay's, though written later",
+              sorted(cf.descriptor(99, game)), [1, 2])
+    finally:
+        openrs2._index, openrs2._fetch = saved_net
+        fresh()
+        cf.GAME, cf.OVERLAY = saved
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
         check("handback: two files on one line with a comma are two files",
               handback.problems("## Handback\nstatus: done\nfile: %s, %s\nran: lua test/mine.lua\n" % (mine, other),
                                 two_tr, root), [])
@@ -4059,7 +4138,7 @@ TESTS = [test_everything_compiles, test_escape_guard, test_brief_features_logged
          test_toolset_file, test_toolsets, test_spill_and_brief, test_answer_size, test_resources,
          test_continuation, test_protocol, test_claims,
          test_drift_runs, test_scan_cache, test_script_index, test_vars, test_iface, test_iface_live, test_iface_live_second_log,
-         test_cache, test_index, test_invariants, test_opcode_specs, test_update_check, test_name_lists, test_quests, test_sprites, test_maplocs, test_maptiles, test_mapwalk, test_mapnear, test_mapscene, test_worldaudit, test_memo, test_agent_view, test_dev_loop, test_zone, test_zone_ui, test_research_store, test_citation_check, test_research_find, test_research_network, test_research_cli, test_research_review, test_research_source_is_not_html, test_research_json_reads_as_text, test_research_gate, test_gateway, test_chat, test_runner, test_context, test_judge, test_unseen_numbers_and_files, test_claim_head, test_second_opinion, test_labels, test_all_registered,test_maprender, test_big_model, test_sprite_names, test_textures, test_docs, test_wiki_offline, test_dds_rounding, test_kept_numbers, test_likeliest, test_stack_context_sets_aside_unread, test_stack_ties_two_unknowns, test_stack_ties_ops_of_one_script, test_overlay_reads_the_newer_copy, test_js5_groups_split_and_never_vanish, test_new_opcodes_are_learned, test_a_failed_decode_keeps_its_row, test_live_dumps_list_each_component_once, test_name_lists_take_the_clients_names, test_literal_search_says_the_index_narrowed_it, test_a_beta_cache_stays_beta, test_changed_groups, test_refresh_matches_extract, test_calibration, test_script_names, test_cross_tool, test_regressions, test_reader_widths]
+         test_cache, test_index, test_invariants, test_opcode_specs, test_update_check, test_name_lists, test_quests, test_sprites, test_maplocs, test_maptiles, test_mapwalk, test_mapnear, test_mapscene, test_worldaudit, test_memo, test_agent_view, test_dev_loop, test_zone, test_zone_ui, test_research_store, test_citation_check, test_research_find, test_research_network, test_research_cli, test_research_review, test_research_source_is_not_html, test_research_json_reads_as_text, test_research_gate, test_gateway, test_chat, test_runner, test_context, test_judge, test_unseen_numbers_and_files, test_claim_head, test_second_opinion, test_labels, test_all_registered,test_maprender, test_big_model, test_sprite_names, test_textures, test_docs, test_wiki_offline, test_dds_rounding, test_kept_numbers, test_likeliest, test_stack_context_sets_aside_unread, test_stack_ties_two_unknowns, test_stack_ties_ops_of_one_script, test_overlay_reads_the_newer_copy, test_openrs2_fetches_what_the_client_lags_on, test_js5_groups_split_and_never_vanish, test_new_opcodes_are_learned, test_a_failed_decode_keeps_its_row, test_live_dumps_list_each_component_once, test_name_lists_take_the_clients_names, test_literal_search_says_the_index_narrowed_it, test_a_beta_cache_stays_beta, test_changed_groups, test_refresh_matches_extract, test_calibration, test_script_names, test_cross_tool, test_regressions, test_reader_widths]
 
 
 _TIMES = []
