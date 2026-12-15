@@ -77,6 +77,8 @@ def parse_page(text, members, owners):
     short = {title.rsplit(".", 1)[1]: title} if DOTTED.match(title) else {}
     owner = title if DOTTED.match(title) or WORD.match(title) else None
     page_owner = owner
+    # classes headed on this page
+    heads = set()
     section = ""
     event = None
     # the level of the Methods or Functions heading we're under, else 0
@@ -123,6 +125,10 @@ def parse_page(text, members, owners):
                 # ## RemoveRoof is World.RemoveRoof when the page's signatures say so
                 owner = next((t for t in sorted(typed) if t.endswith("." + name)), name)
                 owners.setdefault(owner, "class")
+                heads.add(owner)
+            elif level == 2 and name.endswith(" Properties") and name[:-11] in heads:
+                # ## MiniMenuEntry Properties, not MiniMenu's
+                owner = name[:-11]
             elif section == "supported events" and level == 3 and WORD.match(name):
                 event = name
                 # an event with no payload table still exists (ServerLogic)
