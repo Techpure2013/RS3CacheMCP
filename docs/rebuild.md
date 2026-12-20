@@ -18,23 +18,21 @@ one, and only swaps it in if it passes. Each step prints how long it took.
 
 ## When it runs
 
-First it asks the [OpenRS2 archive](https://archive.openrs2.org) for the newest RS3 cache, which it
-pulls straight from Jagex. The game only downloads a file when it needs one, so your cache can be
-behind after an update. Only the files that differ from yours are fetched, checked against their
-checksums, and kept in `data/openrs2/`. Your game's own files are never touched. After the
-2026-10-26 update that was 118 files in 33 seconds.
-
-Then it checks whether anything moved since the last build. If nothing did, it stops there.
+It reads your game cache as it is. First it checks whether anything moved since the last build. If
+nothing did, it stops there.
 
 | Flag | What it does |
 |---|---|
 | `--force` | builds everything from scratch, even if nothing moved |
-| `--check` | only checks, fetching nothing. Exits with 1 if a rebuild is due, 0 if not |
-| `--offline` | leaves OpenRS2 out of it and uses your game cache as it is |
+| `--check` | only checks. Exits with 1 if a rebuild is due, 0 if not |
 | `--no-swap` | builds and checks, but doesn't install the new database |
 
-`python -m rs3mcp.openrs2 --check` lists what your cache is behind on, and
-`python -m rs3mcp.changed` lists what moved since the last build.
+The game only downloads a file when it needs one, so your cache can be behind after an update.
+`python -m rs3mcp.openrs2` fetches the files that differ from the newest cache in the
+[OpenRS2 archive](https://archive.openrs2.org), checked against their checksums, into
+`data/openrs2/`. Your game's own files are never touched, and the next rebuild reads them. The
+rebuild no longer does this itself: it took too long. `--check` lists what your cache is behind
+on, and `python -m rs3mcp.changed` lists what moved since the last build.
 
 ## Only what changed
 

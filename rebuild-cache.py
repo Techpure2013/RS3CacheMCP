@@ -1,14 +1,14 @@
 """
 Rebuild rs3-cache.db from the game cache, but only install it if it is actually better.
 
-    python rebuild-cache.py            fetch what the client is behind on, rebuild what moved
+    python rebuild-cache.py            rebuild what moved in the client's cache
     python rebuild-cache.py --check    say whether a rebuild is due and stop
     python rebuild-cache.py --force    rebuild everything, even if nothing looks changed
-    python rebuild-cache.py --offline  leave OpenRS2 out of it, use the client's cache as it is
     python rebuild-cache.py --no-swap  build and verify, leave the current database in place
 
-First the groups the client's cache is behind on come from OpenRS2 (rs3mcp/openrs2.py), into an
-overlay beside it. Then only what moved is rebuilt: the crc of every group the database was built
+The rebuild reads the client's cache as it is, and any groups fetched earlier from OpenRS2 into the
+overlay beside it. It fetches nothing: `python -m rs3mcp.openrs2` does that by hand, and took too
+long to run on every rebuild. Only what moved is rebuilt: the crc of every group the database was built
 from is kept (rs3mcp/changed.py), and only the records in groups that moved are decoded. The rest
 come from the database as they are. Clientscripts and sprites are left alone unless their archive
 moved. The database file itself is written again from the whole stage, which takes under a minute.
@@ -463,13 +463,8 @@ def main():
     check_only = "--check" in sys.argv
     force = "--force" in sys.argv
     no_swap = "--no-swap" in sys.argv
-    from rs3mcp import changed, openrs2
+    from rs3mcp import changed
 
-    if "--offline" not in sys.argv:
-        try:
-            timed("openrs2", openrs2.sync, changed.majors(), check_only, say)
-        except OSError as e:
-            say("openrs2: not reached (%s), going on with the client's cache" % str(e)[:120])
     if not check_only:
         from rs3mcp import namesync
         try:

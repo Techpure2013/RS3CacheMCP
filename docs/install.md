@@ -46,9 +46,8 @@ It runs on Linux too. It has been used with Bolt on EndeavourOS.
 - **The cache** is found without a setting where Bolt keeps it, as a Flatpak
   (`~/.var/app/com.adamcake.Bolt/data/bolt-launcher/Jagex/RuneScape`) or installed normally
   (`~/.local/share/bolt-launcher/Jagex/RuneScape`). Anywhere else, set `RS3MCP_GAME_CACHE`. For the
-  beta, point it at the `RuneScape-BETA` folder beside it. OpenRS2 only keeps live caches, so a beta
-  build uses what the client has downloaded, and the self-test skips the checks whose answers
-  were measured on live.
+  beta, point it at the `RuneScape-BETA` folder beside it; the self-test skips the checks whose
+  answers were measured on live.
 - **Run it with `python3`**: `python3 rs3.py doctor`, `python3 rs3.py rebuild`.
 - **Live interface dumps** from the Quest Helper editor need `RS3_IFACE_LOG` set to the editor's
   `rec-iface.jsonl`.
