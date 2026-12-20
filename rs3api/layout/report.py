@@ -888,6 +888,9 @@ def request_cards(r):
                             {"n": 0, "in": 0, "fail": 0, "ms": [], "frames": frames, "plugin": q.get("plugin"),
                              "at": []})
         g["n"] += 1
+        work = q.get("work")
+        if work and (g.get("work") is None or (work.get("passes") or 0) > (g["work"].get("passes") or 0)):
+            g["work"] = work
         g["in"] += q.get("bytesIn") or 0
         g["fail"] += 1 if q.get("failed") else 0
         g["at"].append(q.get("at") or 0)
@@ -906,7 +909,43 @@ def request_cards(r):
         if outer and src.owner(outer[0]) != src.owner(chain[0][0]):
             facts += "; started from %s" % esc(src.name(src.owner(outer[0])))
         body = pg.where(*top) + pg.code(*top) + pg.chain(g["frames"]) if top else '<p class="small">made outside plugin code</p>'
+        body += callback_work(r, g.get("work"))
         r.found["net"].append(pg.card("net", "%s %s" % (method, url), facts, body))
+
+
+# a response's frame is heavy past these
+WORK_PASSES, WORK_MS = 1000, 16
+
+
+def callback_work(r, work):
+    """The response's callback: what its one frame did, busiest lines first."""
+    if not work or not work.get("top"):
+        return ""
+    src, pg = r.src, r.pg
+    ms = (work.get("ms") or 0) * (r.t.get("luaFactor") or 1)
+    rows, worst, seen = [], None, set()
+    for hit in work["top"]:
+        path, _, line = hit["at"].lstrip("@").rpartition(":")
+        if src.owner(path) is None or not line.isdigit():
+            continue
+        # the busiest line of each function
+        fn = (path, src.function_at(path, int(line)))
+        if fn in seen or len(rows) >= 8:
+            continue
+        seen.add(fn)
+        worst = worst or (path, int(line), hit["n"])
+        rows.append('<tr><td>%s</td><td class="n">%s</td><td>%s</td></tr>' % (
+            pg.at_cell(path, int(line)), num(hit["n"]), pg.code_cell(path, int(line))))
+    if not rows:
+        return ""
+    heavy = worst[2] >= WORK_PASSES or ms >= WORK_MS
+    if heavy:
+        r.need(worst[0], "HTTP callback in one frame")
+    head = ("Its callback, all in one frame: %s plugin lines run, about %.1f ms in game, %s KB made%s" % (
+        num(work.get("passes") or 0), ms, num(work.get("kb") or 0),
+        ". Spread the work over frames, a batch each tick" if heavy else ""))
+    return ('<div class="label">%s</div><table><thead><tr><th>At</th><th class="n">Passes</th><th>Code</th></tr>'
+            '</thead><tbody>%s</tbody></table>') % (esc(head), "".join(rows))
 
 
 def read_cards(r):

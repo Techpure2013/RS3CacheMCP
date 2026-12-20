@@ -417,7 +417,21 @@ local function deliver(job)
     if owner and owner.env then
         -- [inferred] one progress call, then completion
         if job.progress then c:_enter(owner, "HTTP progress", job.progress, r) end
-        if job.done then c:_enter(owner, "HTTP callback", job.done, r) end
+        if job.done then
+            c:_enter(owner, "HTTP callback", job.done, r)
+            -- the response's frame: its busiest lines
+            local st, t = c.lastCall, job.traced
+            if t and st and st.passes then
+                local top, total = {}, 0
+                for k, n in pairs(st.passes) do
+                    top[#top + 1] = { at = k, n = n }
+                    total = total + n
+                end
+                table.sort(top, function(a, b) return a.n > b.n end)
+                t.work = { passes = total, kb = st.kb, ms = st.own * clientMod.EVERY / clientMod.PER_MS,
+                    top = { table.unpack(top, 1, math.min(60, #top)) } }
+            end
+        end
     end
 end
 

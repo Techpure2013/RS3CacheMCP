@@ -506,6 +506,10 @@ function client:_enter(owner, key, fn, ...)
     end
     -- client.TRACE_CALLS false: no call counts, leak checks run at full speed
     local mask = (((lines or cover) and not client.PROBED) and "l" or "") .. ((calls or (sites and client.TRACE_CALLS ~= false)) and "c" or "")
+    -- an HTTP callback: passes of each plugin line
+    local passes, mine = key == "HTTP callback" and owner and {} or nil, {}
+    if passes and not mask:find("l", 1, true) then mask = "l" .. mask end
+    st.passes = passes
     -- trace pass: bounded hook garbage
     local function trimHook()
         local now = collectgarbage("count")
@@ -516,8 +520,10 @@ function client:_enter(owner, key, fn, ...)
         st.hook = st.hook - (now - after)
         st.trimBase = after
     end
-    local hook
-    hook = function(event, line)
+    -- line counting time, left out of the limit
+    local hookSecs = 0
+    local function hook(event, line)
+        local t0 = passes and os.clock()
         local entry = collectgarbage("count")
         -- forced call guard
         if client.FORCED_CALL and not st.limitHit then
@@ -575,6 +581,7 @@ function client:_enter(owner, key, fn, ...)
             end
             st.hook = st.hook + (collectgarbage("count") - entry)
             if sites then trimHook() end
+            if t0 then hookSecs = hookSecs + (os.clock() - t0) end
             return
         end
         -- over the cap: collector back on
@@ -622,7 +629,7 @@ function client:_enter(owner, key, fn, ...)
                     end
                 end
             end
-            local wall = os.clock() - start - (self.modelClock - modelClock0)
+            local wall = os.clock() - start - (self.modelClock - modelClock0) - hookSecs
             -- [played] raised once a call
             -- tracing: ten times the limit; forcing three, its loops end sooner
             if not st.limitHit and wall * 1000 * st.own / (st.own + st.model) > client.LIMIT_MS * (client.FORCE and 3 or sites and 10 or 1) then
@@ -637,6 +644,17 @@ function client:_enter(owner, key, fn, ...)
             if info == nil then
                 info = debug.getinfo(fn, "S")
                 srcOf[fn] = info
+            end
+            if passes and line then
+                local own = mine[info.source]
+                if own == nil then
+                    own = self:_isPluginSource(info.source)
+                    mine[info.source] = own
+                end
+                if own then
+                    local k = info.source .. ":" .. line
+                    passes[k] = (passes[k] or 0) + 1
+                end
             end
             if cover then
                 local ran = cover[info.source]
@@ -670,6 +688,7 @@ function client:_enter(owner, key, fn, ...)
         end
         st.hook = st.hook + (collectgarbage("count") - entry)
         if sites then trimHook() end
+        if t0 then hookSecs = hookSecs + (os.clock() - t0) end
         -- [measured] lua54 counts the hook's own instructions
         if event == "count" then return debug.sethook(hook, mask, client.EVERY) end
     end
@@ -694,6 +713,7 @@ function client:_enter(owner, key, fn, ...)
         self:_unknown(("%s: heap fell %.0f KB with the collector stopped (raw %.0f, hook %.0f, model %.0f)")
             :format(key, -kb, after - before, st.hook, self.modelKB - modelKB0))
     end
+    st.kb = kb
     self:_collectStep()
     self.depth, self.running, self.call, self.lastCall = 0, nil, nil, st
     self.extraUs = self.extraUs + libUs(st) * client.GAME.libFactor
