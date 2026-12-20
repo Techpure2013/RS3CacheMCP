@@ -65,6 +65,11 @@ if replay then
 end
 print(("old copies kept: %d of %d%s"):format(#old, reloads, #old > 0 and (" (loads " .. table.concat(old, ",") .. ")") or ""))
 print(("pinned by a throwing API call: %d"):format(#c.pinned))
+for list, label in pairs({ CRASHES = "calls that crash the real client", SHAPE_ERRORS = "shape data the client refuses, no error raised" }) do
+    local seen = clientMod[list] or { order = {} }
+    print(("%s: %d places"):format(label, #seen.order))
+    for i = 1, math.min(8, #seen.order) do print(("  %s x%d"):format(seen.order[i], seen[seen.order[i]])) end
+end
 for _, line in ipairs(playerLines) do print(line) end
 for _, line in ipairs(depLines) do print(line) end
 local kept = {}

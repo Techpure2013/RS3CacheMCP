@@ -196,8 +196,8 @@ client.GAME = {
     -- text width, a call plus a char (12-12)
     widthUsPerCall = 0.054,
     widthUsPerChar = 0.0041,
-    -- a ui.Text with size, pos, font and content
-    componentUs = 6,
+    -- a ui.Text made, its setters charged apart
+    componentUs = 3.6,
     -- empty Draw handler, 1000 a frame (12-12)
     handlerUs = 0.87,
     -- 20000 small tables a frame: 4.17 ms (12-12)
@@ -206,8 +206,8 @@ client.GAME = {
     compileKBPerMs = 49,
     -- gc-probe's own reload, less its compile
     reloadFixedMs = 6.5,
-    -- ui build: 0.32 KB each in Lua
-    componentKB = 0.32,
+    -- a part made, less its SetPos and SetSize
+    componentKB = 0.2,
     -- full collect: 28.2 ms at 28.3 MB (12-12)
     collectMsPerMB = 1.0,
     -- heap at a plugin's first line
@@ -218,6 +218,29 @@ client.GAME = {
     requireMsPerFile = 2.1,
     -- [inferred] library calls against lua54
     libFactor = 1.6,
+    -- [played] api-check run 3 (12-17)
+    -- a method on a part: SetPos, MoveToFront
+    placeKB = 0.063,
+    placeUs = 0.35,
+    -- a field read, a method's lookup included
+    readUs = 0.3,
+    -- Subscribe, past any method
+    subscribeUs = 2.5,
+    -- ui.Interfaces:GetComponent, a new handle
+    findKB = 0.101,
+    -- an entry in a read of entries: a list's, a combo's (run 8)
+    listEntryKB = 0.074,
+    comboEntryKB = 0.004,
+    -- SetEntries, an entry
+    entryUs = 0.45,
+    findUs = 2,
+    -- canvas Add calls
+    canvasOpKB = 0.064,
+    canvasOpUs = 0.1,
+    -- a field written
+    fieldUs = 0.3,
+    -- a text or sprite part read (run 9)
+    subKB = 0.11,
 }
 
 --- In-game ms for one call's work
@@ -716,7 +739,49 @@ end
 --
 
 local methods = fake.methods
-local base = { Subscribe = methods.Subscribe, Destroy = methods.Destroy, Unsubscribe = methods.Unsubscribe }
+local base = { Subscribe = methods.Subscribe, Destroy = methods.Destroy, Unsubscribe = methods.Unsubscribe,
+    DeleteAll = methods.DeleteAll }
+
+-- the game's cost of a call, inside a plugin call
+local function charge(us, kb)
+    if current == nil or current.call == nil then return end
+    current.extraUs = current.extraUs + us
+    current.modelKB = current.modelKB - kb
+end
+
+--- A game object: its measured size charged
+function client.made(kb, fn, ...)
+    if current == nil or current.call == nil then return fn(...) end
+    local out = current:asModel(fn, ...)
+    charge(0, kb)
+    return out
+end
+
+-- the fake keeps each op: the client's business
+for _, name in ipairs({ "AddText", "AddRectangle", "AddOutline", "AddSprite", "AddLine", "AddGradientH", "AddGradientV" }) do
+    local add = methods[name]
+    methods[name] = function(...)
+        charge(client.GAME.canvasOpUs, client.GAME.canvasOpKB)
+        if current == nil then return add(...) end
+        return current:asModel(add, ...)
+    end
+end
+
+do
+    local compMeta = fake.metas[1]
+    local write, read = compMeta.__newindex, compMeta.__index
+    compMeta.__newindex = function(c, k, v)
+        charge(client.GAME.fieldUs, 0)
+        return write(c, k, v)
+    end
+    -- a method's lookup is a read too
+    compMeta.__index = function(c, k)
+        local v = read(c, k)
+        local made = type(v) == "table" and getmetatable(v) == fake.subMeta
+        charge(client.GAME.readUs, made and client.GAME.subKB or 0)
+        return v
+    end
+end
 
 -- listener keeps its plugin
 function methods:Subscribe(hook, a, b)
@@ -754,10 +819,10 @@ function methods:UnsubscribeAll(hook)
     self._hooks[hook] = nil
 end
 
--- [played] keyless throws without that hook
+-- [played] throws with no hooks at all, keyed or not; keyless without that hook
 function methods:Unsubscribe(hook, key)
     self = fake.unwrap(self)
-    if key == nil and next(self._hooks) == nil then
+    if next(self._hooks) == nil then
         throw(NO_HOOKS)
     end
     if self._hooks[hook] == nil then
@@ -769,6 +834,57 @@ function methods:Unsubscribe(hook, key)
     base.Unsubscribe(self, hook, key)
 end
 
+-- live parts in category 0, per static they hang from
+-- [reported] a player's client refused ID 4096, 12-16
+client.MAX_PARTS = 4096
+
+local function staticOf(comp)
+    while comp._parent ~= nil and comp._props.categoryID ~= -1 do comp = comp._parent end
+    return comp
+end
+
+-- the plugin line that made a part
+local function madeAt(plugin)
+    if not plugin then return "?" end
+    local dir = plugin.dir:gsub("\\", "/"):lower()
+    for l = 4, 40 do
+        local info = debug.getinfo(l, "Sl")
+        if info == nil then break end
+        local path = info.source:gsub("\\", "/")
+        local _, stop = path:lower():find(dir, 1, true)
+        if stop ~= nil then
+            return path:sub(stop + 1) .. ":" .. info.currentline
+        end
+    end
+    return "?"
+end
+
+local function countPart(c, plugin)
+    local host = staticOf(c)
+    local at = madeAt(plugin)
+    rawset(c, "_host", host)
+    rawset(c, "_at", at)
+    local parts = current.parts[host] or { live = 0, peak = 0, snapped = 0, byLine = {}, atPeak = {} }
+    current.parts[host] = parts
+    parts.live = parts.live + 1
+    parts.byLine[at] = (parts.byLine[at] or 0) + 1
+    parts.peak = math.max(parts.peak, parts.live)
+    -- who held them, a tenth apart
+    if parts.live > parts.snapped * 1.1 then
+        parts.snapped, parts.atPeak = parts.live, {}
+        for at, n in pairs(parts.byLine) do parts.atPeak[at] = n end
+    end
+end
+
+local function dropPart(c)
+    local host = rawget(c, "_host")
+    local parts = host and current.parts[host]
+    if not parts then return end
+    local at = rawget(c, "_at")
+    parts.live, parts.byLine[at] = parts.live - 1, parts.byLine[at] - 1
+    rawset(c, "_host", false)
+end
+
 -- [played] callbacks outlive Destroy, children's too
 local function destroy(comp)
     comp = fake.unwrap(comp)
@@ -776,6 +892,7 @@ local function destroy(comp)
         return
     end
     base.Destroy(comp)
+    dropPart(comp)
     current.dead[comp] = true
     for _, k in ipairs({ table.unpack(comp._children) }) do
         destroy(k)
@@ -787,6 +904,115 @@ local function destroy(comp)
     end
 end
 methods.Destroy = destroy
+
+-- a crash the real client has, by plugin line
+local function crashed(at, what)
+    local seen = client.CRASHES or { order = {} }
+    client.CRASHES = seen
+    local key = at .. " " .. what
+    if seen[key] == nil then
+        seen[key] = 0
+        seen.order[#seen.order + 1] = key
+    end
+    seen[key] = seen[key] + 1
+end
+
+-- [played] run 7: an empty radio group drawn, divide by zero
+function client:frameCheck()
+    for r in pairs(self.radios) do
+        local drawn = not r._destroyed and #(r._props.entries or {}) == 0
+        local at = r
+        while drawn and at ~= nil do
+            if at._props and at._props.hidden then drawn = false end
+            at = at._parent
+        end
+        if drawn then
+            self.radios[r] = nil
+            local who = r._creator
+            crashed(who and who.name or "?", "an empty RadioGroup drawn")
+        end
+    end
+end
+
+-- [played] MoveToFront after Destroy: a crash (run 4)
+do
+    local toFront = methods.MoveToFront
+    function methods:MoveToFront(...)
+        if fake.unwrap(self)._destroyed then
+            local info = debug.getinfo(2, "Sl")
+            local at = ("%s:%d MoveToFront after Destroy"):format(info.short_src:match("[^/\\]+$"), info.currentline)
+            local seen = client.CRASHES or { order = {} }
+            client.CRASHES = seen
+            if seen[at] == nil then
+                seen[at] = 0
+                seen.order[#seen.order + 1] = at
+            end
+            seen[at] = seen[at] + 1
+            error("MoveToFront after Destroy: the real client crashes here", 2)
+        end
+        return toFront(self, ...)
+    end
+end
+
+-- entries live in the client: the fake's tables are its own
+for _, name in ipairs({ "Add", "SetEntries", "Clear", "Remove", "Select", "SetEntrySelected", "UnselectAll",
+    "GetEntrySelected", "HasEntry", "SetSelectionLimits", "GetSelectedValue" }) do
+    local call = methods[name]
+    methods[name] = function(...)
+        if current == nil or current.call == nil then return call(...) end
+        return current:asModel(call, ...)
+    end
+end
+methods.SetOptionSelected = methods.SetEntrySelected
+do
+    local setEntries = methods.SetEntries
+    function methods:SetEntries(entries, ...)
+        local n = 0
+        for _ in pairs(type(entries) == "table" and entries or {}) do n = n + 1 end
+        charge(client.GAME.entryUs * n, 0)
+        return setEntries(self, entries, ...)
+    end
+end
+
+-- [played] a read of entries builds new objects (run 8)
+do
+    local read = fake.reads.entries
+    fake.reads.entries = function(c)
+        local per = c._kind == "List" and client.GAME.listEntryKB or client.GAME.comboEntryKB
+        return client.made(per * #(c._props.entries or {}), read, c)
+    end
+end
+
+-- [played] each part method call: 63 bytes (run 4)
+local UNCHARGED = { Destroy = true, DeleteAll = true, AddText = true, AddRectangle = true, AddOutline = true,
+    AddSprite = true, AddLine = true, AddGradientH = true, AddGradientV = true }
+for name, call in pairs(methods) do
+    if not UNCHARGED[name] and type(call) == "function" then
+        methods[name] = function(...)
+            charge(client.GAME.placeUs, client.GAME.placeKB)
+            return call(...)
+        end
+    end
+end
+
+do
+    local subscribe = methods.Subscribe
+    function methods:Subscribe(...)
+        charge(client.GAME.subscribeUs, 0)
+        return current:asModel(subscribe, self, ...)
+    end
+end
+
+local function dropAll(comp)
+    for _, k in ipairs(comp._children) do
+        dropPart(k)
+        dropAll(k)
+    end
+end
+function methods:DeleteAll()
+    dropAll(fake.unwrap(self))
+    return base.DeleteAll(self)
+end
 
 -- static or dynamic children, hosted roots skipped
 -- [played] a true return stops it (Quest Helper's ifacewalk)
@@ -836,7 +1062,15 @@ local function made(kind, parent, category, dynamic)
                 :format(kind, tostring(category), tostring(dynamic)), 3)
         end
     end
-    local kb = collectgarbage("count")
+    if category == nil and parent ~= nil then
+        local parts = current.parts[staticOf(parent)]
+        if parts ~= nil and parts.live >= client.MAX_PARTS then
+            error(("Failed to create %s (category=0 ID=%d) - invalid dynamic ID, expected a value between 0 and 4096")
+                :format(kind, client.MAX_PARTS), 3)
+        end
+    end
+    local kb, st = collectgarbage("count"), current.call
+    local hook0 = st and st.hook or 0
     local c = fake.new(kind, parent)
     c._excessKB = 0
     local p = parent and parent._props or {}
@@ -845,15 +1079,19 @@ local function made(kind, parent, category, dynamic)
     c._props.categoryID = category or 0
     c._props.dynamicID = dynamic or (#(parent and parent._children or {}) - 1)
     c._creator = current:_caller(3) or false
+    if c._props.categoryID == 0 then
+        countPart(c, c._creator)
+    end
     if c._creator == nil and os.getenv("RS3_SIM_TRACE_ORPHAN") and not current.orphanTraced then
         current.orphanTraced = true
         print("made outside a plugin call: " .. debug.traceback("", 2))
     end
     current.made[c] = true
+    if kind == "RadioGroup" then current.radios[c] = true end
     current.built = current.built + 1
     local h = fake.handle(c)
-    -- the fake's weight past the game's
-    c._excessKB = collectgarbage("count") - kb - client.GAME.componentKB
+    -- the fake's weight past the game's, less the hook's
+    c._excessKB = collectgarbage("count") - kb - ((st and st.hook or 0) - hook0) - client.GAME.componentKB
     current.modelKB = current.modelKB + c._excessKB
     return h
 end
@@ -1407,6 +1645,7 @@ function client.new(opts)
         byEnv = setmetatable({}, { __mode = "k" }),
         hooked = setmetatable({}, { __mode = "k" }),
         made = setmetatable({}, { __mode = "k" }),
+        radios = setmetatable({}, { __mode = "k" }),
         -- components created, ever
         built = 0,
         dead = setmetatable({}, { __mode = "k" }),
@@ -1414,6 +1653,8 @@ function client.new(opts)
         -- envs held by a throwing call
         pinned = {},
         statics = {},
+        -- category 0 parts by static
+        parts = setmetatable({}, { __mode = "k" }),
         ifaces = {},
         unknowns = {},
         errors = {},
@@ -1453,7 +1694,10 @@ function client.new(opts)
         ui[kind] = { new = function(parent, category, dynamic) return made(kind, parent, category, dynamic) end }
     end
     ui.Interfaces = {
-        GetComponent = function(_, ...) return fake.handle(self:_getComponent(...)) end,
+        GetComponent = function(_, ...)
+            charge(client.GAME.findUs, client.GAME.findKB)
+            return self:asModel(function(...) return fake.handle(self:_getComponent(...)) end, ...)
+        end,
         GetInterface = function(_, iface) return self.ifaces[iface] end,
     }
     client.USERDATA[ui.Interfaces] = true

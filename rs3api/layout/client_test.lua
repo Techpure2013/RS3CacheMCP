@@ -107,14 +107,126 @@ do
     check("UnsubscribeAll with no hooks throws (probe)", not ok and tostring(err):find("doesn't have any active hooks", 1, true) ~= nil, tostring(err))
     ok, err = pcall(bare.Unsubscribe, bare, hook)
     check("keyless Unsubscribe with no hooks throws (probe)", not ok and tostring(err):find("doesn't have any active hooks", 1, true) ~= nil, tostring(err))
-    ok = pcall(bare.Unsubscribe, bare, hook, "missing")
-    check("keyed Unsubscribe never throws (probe)", ok)
+    ok, err = pcall(bare.Unsubscribe, bare, hook, "missing")
+    check("keyed Unsubscribe with no hooks throws (api-check run 4)",
+        not ok and tostring(err):find("doesn't have any active hooks", 1, true) ~= nil, tostring(err))
     local hooked = c.ui.Layer.new(c.screen)
     hooked:Subscribe(c.ui.Hook.ONCLICK, function() end)
     ok, err = pcall(hooked.UnsubscribeAll, hooked, c.ui.Hook.ONBUTTONPRESSED)
     check("UnsubscribeAll names the kind with other hooks (Quest Helper log)", not ok and tostring(err):find("doesn't have any active hook of type ONBUTTONPRESSED", 1, true) ~= nil, tostring(err))
     ok, err = pcall(hooked.Unsubscribe, hooked, c.ui.Hook.ONMOUSEOVER)
     check("keyless Unsubscribe names the kind with other hooks (gc-probe T9b)", not ok and tostring(err):find("doesn't have any active hook of type ONMOUSEOVER", 1, true) ~= nil, tostring(err))
+end
+
+-- lists and combos, run 8
+do
+    local c = newClient()
+    local u = c.ui
+    local list = u.List.new(c.screen)
+    check("a list takes a repeated id (run 8)", list:Add("a", 1) and list:Add("b", 1) and #list.entries == 2)
+    local combo = u.ComboField.new(c.screen)
+    check("a combo refuses a repeated id (run 8)", combo:Add("a", 1) == true and combo:Add("b", 1) == false)
+    check("a combo picks nothing as made (run 8)", combo.selectedID == -1 and combo.hasSelection == false)
+    list:SetEntries({ "a", "b", "c" })
+    local ids = {}
+    for i, e in ipairs(list.entries) do ids[i] = e.id end
+    check("plain labels number from 0 (run 8)", table.concat(ids, " ") == "0 1 2")
+    check("entries is a new table each read (run 8)", not rawequal(list.entries, list.entries))
+    check("maxSelected is 1 as made (run 8)", list.maxSelected == 1)
+
+    local heard = {}
+    list:Subscribe(u.Hook.ONSELECTIONCHANGED, "a", function() heard[#heard + 1] = "a" end)
+    list:SetEntrySelected(1, true, true)
+    local during = #heard
+    c.input.tick()
+    check("selection events come a frame late, twice (run 8)", during == 0 and #heard == 2, during .. " " .. #heard)
+    heard = {}
+    list:SetEntrySelected(2, false, false)
+    c.input.tick()
+    check("no events unless asked (run 8)", #heard == 0)
+
+    combo:Add("c", 2)
+    combo:Add("d", 3)
+    check("Select gives nothing back (run 8)", combo:Select(2) == nil and combo.selectedID == 2)
+    combo:Remove(2)
+    check("the selection moves when its entry goes (run 8)", combo.selectedID == 1, tostring(combo.selectedID))
+    combo:Clear()
+    check("a cleared combo reads -1 (run 8)", combo.selectedID == -1)
+    local carousel = u.Carousel.new(c.screen)
+    carousel:Add(1, "a")
+    check("a carousel picks its first (run 8)", carousel.selectedID == 1)
+    carousel:Clear()
+    check("a cleared carousel reads 0 (run 8)", carousel.selectedID == 0)
+
+    local radio = u.RadioGroup.new(c.screen)
+    check("RadioGroup:SetEntries is absent (run 8)", radio.SetEntries == nil)
+    clientMod.CRASHES = nil
+    c:frameCheck()
+    check("an empty radio group drawn is a crash (run 7)", clientMod.CRASHES ~= nil and #clientMod.CRASHES.order == 1)
+    clientMod.CRASHES = nil
+    local filled = u.RadioGroup.new(c.screen)
+    filled:Add(1, "a")
+    radio:Destroy()
+    c:frameCheck()
+    check("a filled one is not", clientMod.CRASHES == nil)
+end
+
+-- text boxes, checks and buttons, run 9
+do
+    local c = newClient()
+    local u = c.ui
+    local f = u.InputField.new(c.screen)
+    f.content = "abc"
+    check("content before Setup is dropped (run 9)", f.content == "" and f.maxLength == 0)
+    f:Setup(u.TextContentVisibilityMode.VISIBLE, u.InputFieldFilterMode.NONE, 5)
+    f.content = "abcdefgh"
+    check("content is cut to maxLength (run 9)", f.content == "abcde")
+    check("text.content is not the content (run 9)", f.text.content == "")
+    check("filterMode is read-only (run 9)", not pcall(function() f.filterMode = 1 end))
+    check("content takes no number (run 9)", not pcall(function() f.content = 5 end))
+    local heard = {}
+    f:Subscribe(u.Hook.ONCONTENTCHANGED, function(_, a, b) heard[#heard + 1] = a .. " " .. b end)
+    f.content = "abcde"
+    local during = #heard
+    c.input.tick()
+    check("a content write is heard late, unchanged too (run 9)", during == 0 and heard[1] == "0 abcde")
+    local n = u.InputField.new(c.screen)
+    n:Setup(u.TextContentVisibilityMode.VISIBLE, u.InputFieldFilterMode.NUMERIC, 0)
+    n.content = "12a"
+    check("NUMERIC keeps the digits; 0 reads 255 (run 9)", n.content == "12" and n.contentQuantity == 12
+        and n.maxLength == 255)
+
+    local b = u.Button.new(c.screen)
+    b.isToggled = true
+    check("isToggled needs canToggle (run 9)", b.isToggled == false)
+    b.canToggle = true
+    b.isToggled = true
+    check("with it, it holds (run 9)", b.isToggled == true)
+    b.text.content = "abc"
+    check("a button's label is its text (run 9)", b.label == "abc" and b.mode == 1 and b.associatedObjectID == -1)
+    local k = u.Check.new(c.screen)
+    k.buttonSize = 300
+    check("buttonSize keeps a byte (run 9)", k.buttonSize == 44 and k.value == false and k.alignment == -1)
+    check("value takes no string (run 9)", not pcall(function() k.value = "yes" end))
+
+    local l = u.Layer.new(c.screen)
+    l:SetPos(2147483648, 1e12)
+    l:SetSize(-2147483649, 1.6)
+    check("SetPos and SetSize wrap at 32 bits (run 10)", l.position.x == -2147483648
+        and l.position.y == -727379968 and l.size.width == 2147483647 and l.size.height == 2)
+end
+
+-- MoveToFront after Destroy, run 4
+do
+    local c = newClient()
+    local part = c.ui.Layer.new(c.screen)
+    part:Destroy()
+    clientMod.CRASHES = nil
+    local ok = pcall(part.MoveToFront, part)
+    check("MoveToFront after Destroy is a crash (api-check run 4)", not ok and clientMod.CRASHES and #clientMod.CRASHES.order == 1)
+    clientMod.CRASHES = nil
+    local live = c.ui.Layer.new(c.screen)
+    check("MoveToFront on a live part is fine", pcall(live.MoveToFront, live))
 end
 
 -- throwing call pins the copy
@@ -467,6 +579,29 @@ do
     clientMod.SITES = nil
     check("a kept closure over a big table reaches its rows", closure > 30000, ("%d bytes"):format(closure))
     check("a stand-in let go reaches next to nothing", standIn > 0 and standIn < 400, ("%d bytes"):format(standIn))
+end
+
+-- one screen holds 4096 parts (a player's log, 12-16)
+do
+    local c = newClient()
+    c:plugin("parts", FIXTURES .. "parts/")
+    local parts = c:pon("parts")
+    local some, many = {}, {}
+    for i = 1, 5000 do many[i] = i end
+    for i = 1, 100 do some[i] = i end
+    parts.draw(some)
+    local host = next(c.parts)
+    local count = c.parts[host]
+    check("parts are counted by the line that makes them", count.live == 101 and count.byLine["main.lua:6"] == 100,
+        ("%d live"):format(count.live))
+    parts.clear()
+    check("DeleteAll gives its parts back", count.live == 1, ("%d live"):format(count.live))
+    local ok, err = pcall(parts.draw, many)
+    check("part 4097 is refused in the client's words",
+        not ok and tostring(err):find("Failed to create Text (category=0 ID=4096) - invalid dynamic ID", 1, true) ~= nil,
+        tostring(err))
+    parts.drop()
+    check("Destroy gives the children's back", count.live == 0 and count.peak == 4096, ("%d live"):format(count.live))
 end
 
 print(("%d passed, %d failed"):format(passed, failed))

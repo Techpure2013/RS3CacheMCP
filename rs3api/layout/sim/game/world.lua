@@ -41,23 +41,92 @@ game.ObjStackList = listProxy("ObjStackEntity")
 game.PlayerList = listProxy("PlayerEntity", true)
 rawset(game.PlayerList, "Self", function() return me end)
 
--- shape registry [docs]
+-- shapes [played 12-17, api-check run 3]
 local shapes = { data = {}, entities = {}, instances = {} }
+
+-- the plugin line that made the call
+local function site()
+    for level = 4, 40 do
+        local info = debug.getinfo(level, "Sl")
+        if info == nil then break end
+        if info.what ~= "C" and not info.source:find("[/\\]sim[/\\]game[/\\]") then
+            return ("%s:%d"):format(info.short_src:match("[^/\\]+$"), info.currentline)
+        end
+    end
+    return "?"
+end
+
+-- each site once, with a count
+local function note(list, message)
+    clientMod[list] = clientMod[list] or { order = {} }
+    local seen = clientMod[list]
+    local key = site() .. " " .. message
+    if seen[key] == nil then
+        seen[key] = 0
+        seen.order[#seen.order + 1] = key
+    end
+    seen[key] = seen[key] + 1
+end
+
+-- the client's console line, no throw
+local function refused(message)
+    note("SHAPE_ERRORS", message)
+    game.log("[ERROR] " .. message)
+end
+
+-- the client's own checks, worded as it words them
+local function problem(positions, rgba, lines, tris)
+    positions, rgba, lines, tris = positions or {}, rgba or {}, lines or {}, tris or {}
+    if #positions == 0 then return "No positions provided" end
+    if #lines + #tris == 0 then return "No triangles or lines provided" end
+    if #lines % 2 ~= 0 then return "Line must be in pairs of 2 indices" end
+    if #tris % 3 ~= 0 then return "Triangles must be in sets of 3 indices" end
+    if #rgba > 0 and #rgba ~= #positions then
+        return ("Position count (%d) and colour count (%d) does not match"):format(#positions, #rgba)
+    end
+    for _, i in ipairs(lines) do
+        if i < 0 or i >= #positions then return ("Invalid line index (%d) found"):format(i) end
+    end
+    for _, i in ipairs(tris) do
+        if i < 0 or i >= #positions then return ("Invalid triangle index (%d) found"):format(i) end
+    end
+end
+
+local function dataProblem(d)
+    return problem(d.positions, d.rgba, d.lines, d.tris)
+end
+
+-- [played] it killed the client, pcall or not
+local function drawing(what)
+    if clientMod.DRAWING then return true end
+    note("CRASHES", what .. " outside Event.Draw or Event.EntityDraw")
+    error(what .. " outside a draw event: the real client crashes here", 3)
+end
+
 local function shapeObject(kind, name, bag)
-    local obj = { name = name, isValid = true, visible = true, hasData = false }
+    if type(name) ~= "string" then error("stack index 1, expected string, received " .. type(name), 3) end
+    if bag[name] then return nil end
+    local obj = { name = name, isValid = true, visible = true, hasData = false, lineWidth = 2 }
+    -- [played] a refused update wipes the old data
+    local function keep(message)
+        if message then
+            obj.hasData = false
+            refused(message)
+            return false
+        end
+        obj.hasData = true
+        return true
+    end
     local methods = {
         Destroy = function(self)
+            if not self.isValid then return nil end
             self.isValid = false
             bag[name] = nil
             return true
         end,
-        SetShapeData = function(self, data)
-            self.hasData = data ~= nil
-            return true
-        end,
-        SetShapeDataName = function(self, n)
-            self.hasData = shapes.data[n] ~= nil
-            return self.hasData
+        SetShapeData = function(_, data) return keep(dataProblem(data)) end,
+        SetShapeDataName = function(_, n)
+            return keep(not shapes.data[n] and ('No registered shape data exists with name "%s"'):format(tostring(n)) or nil)
         end,
         SetDrawDistance = function() end,
     }
@@ -72,7 +141,16 @@ game.ShapeData = {
         clientMod.USERDATA[d] = true
         return d
     end,
-    Register = function(n, d) shapes.data[n] = d return true end,
+    Register = function(n, d)
+        local message = dataProblem(d)
+        if message then
+            refused(message)
+            return false
+        end
+        if shapes.data[n] then return false end
+        shapes.data[n] = d
+        return true
+    end,
     Unregister = function(n) local had = shapes.data[n] ~= nil; shapes.data[n] = nil; return had end,
     IsRegistered = function(n) return shapes.data[n] ~= nil end,
     GetAllRegistered = function()
@@ -88,11 +166,11 @@ game.ShapeList = {
     GetInstance = function(n) return shapes.instances[n] end,
     DestroyEntity = function(x)
         local o = type(x) == "string" and shapes.entities[x] or x
-        return o ~= nil and o:Destroy()
+        return o ~= nil and o:Destroy() == true
     end,
     DestroyInstance = function(x)
         local o = type(x) == "string" and shapes.instances[x] or x
-        return o ~= nil and o:Destroy()
+        return o ~= nil and o:Destroy() == true
     end,
     GetAllEntities = function()
         local out = {}
@@ -104,8 +182,29 @@ game.ShapeList = {
         for _, o in pairs(shapes.instances) do out[#out + 1] = o end
         return out
     end,
-    Draw = function() end,
-    DrawLine = function() end,
+    Draw = function(s)
+        drawing("ShapeList.Draw")
+        local message
+        if s.shapeDataName ~= nil then
+            message = not shapes.data[s.shapeDataName]
+                and ('No registered shape data exists with name "%s"'):format(tostring(s.shapeDataName))
+        elseif s.shapeData ~= nil then
+            message = dataProblem(s.shapeData)
+        elseif s.shapePositions ~= nil then
+            message = problem(s.shapePositions, s.shapeRGBA, s.shapeLines, s.shapeTris)
+        else
+            message = "No valid arguments provided in ShapeList.Draw table argument"
+        end
+        if message then refused(message) end
+    end,
+    DrawLine = function(s)
+        drawing("ShapeList.DrawLine")
+        if s.positions == nil then
+            refused("No valid arguments provided in ShapeList.DrawList table argument")
+        elseif #s.positions < 2 then
+            refused("Not enough positions provided in ShapeList.DrawList table argument, a minimum of 2 is required")
+        end
+    end,
 }
 
 -- held invs [played]

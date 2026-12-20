@@ -6,6 +6,8 @@ local clientMod =
 -- vectors [docs math/vector]
 local vectorKinds = {}
 local VECTOR_ALIAS = { u = "x", v = "y", r = "x", g = "y", b = "z", a = "w" }
+-- [played] KB a vector, runs 3 and 6; Vector2 [inferred]
+local VECTOR_KB = { [2] = 0.126, [3] = 0.144, [4] = 0.162 }
 local function vector(fields)
     local n, kind, methods, meta = #fields, {}, {}, {}
     vectorKinds[n] = kind
@@ -27,12 +29,16 @@ local function vector(fields)
         for _, f in ipairs(fields) do s = s + a[f] * b[f] end
         return s
     end
-    kind.new = function(...)
+    local function build(...)
         local count, args = select("#", ...), { ... }
         if count == 1 then
             for i = 2, n do args[i] = args[1] end
         end
         return make(args)
+    end
+    kind.new = function(...)
+        if clientMod.made == nil then return build(...) end
+        return clientMod.made(VECTOR_KB[n], build, ...)
     end
     methods.Abs = function(v) return map(v, 0, function(x) return math.abs(x) end) end
     methods.Ceil = function(v) return map(v, 0, function(x) return math.ceil(x) end) end

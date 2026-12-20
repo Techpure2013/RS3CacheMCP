@@ -169,10 +169,13 @@ do
         local gone = field and type(payload) == "table" and payload[field]
         if type(gone) ~= "table" then gone = nil end
         if gone then rawset(gone, "isValid", true) end
+        local was = clientMod.DRAWING
+        clientMod.DRAWING = channel == "Draw" or channel == "EntityDraw"
         for i, fn in ipairs(list) do
             fn(payload)
             if i == 1 and gone then rawset(gone, "isValid", false) end
         end
+        clientMod.DRAWING = was
         if gone then rawset(gone, "isValid", false) end
     end
 end
@@ -714,6 +717,7 @@ local function step(n)
             end
         end
         c.input.tick()
+        c:frameCheck()
         httpTick()
         -- lean: every 4th frame drawn
         clientMod.FRAME = (clientMod.FRAME or 0) + 1

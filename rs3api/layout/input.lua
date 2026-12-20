@@ -252,6 +252,14 @@ end
 --- One client tick of input
 function input.tick()
     laidOut = nil
+    -- selection events a plugin asked for, a frame late
+    local pending = fake.pending
+    if pending and #pending > 0 then
+        fake.pending = {}
+        for _, ev in ipairs(pending) do
+            if not ev[1]._destroyed then fire(ev[1], ev[4] or "ONSELECTIONCHANGED", ev[2], ev[3]) end
+        end
+    end
     -- idle mouse: no layout
     if mx < 0 and my < 0 and not held and not pressEdge and not releaseEdge and wheel == nil
         and next(hovered) == nil and next(pressed) == nil and next(keys) == nil then

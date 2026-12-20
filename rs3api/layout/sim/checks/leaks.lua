@@ -236,6 +236,19 @@ local loaded = c.plugins[name]
 print(("load in game, estimated: %s ms (%.0f KB compiled at load, %.1f ms of it fixed, %d files required at %.1f ms each)")
     :format(table.concat(loadParts, " "), loaded.loadBytes / 1024, c.GAME.reloadFixedMs, loaded.loadFiles or 0,
         c.GAME.requireMsPerFile))
+-- window parts on one screen, most at once
+for host, parts in pairs(c.parts) do
+    if parts.peak >= 200 then
+        local by = {}
+        for at, n in pairs(parts.atPeak) do by[#by + 1] = { at = at, n = n } end
+        table.sort(by, function(a, b) return a.n > b.n or (a.n == b.n and a.at < b.at) end)
+        local top = {}
+        for i = 1, math.min(5, #by) do top[i] = ("%s x%d"):format(by[i].at, by[i].n) end
+        print(("window parts on %d:%d: peak %d of %d (%.0f%%), most from %s"):format(host._props.interfaceID or -1,
+            host._props.staticID or -1, parts.peak, clientMod.MAX_PARTS, parts.peak / clientMod.MAX_PARTS * 100,
+            table.concat(top, ", ")))
+    end
+end
 print(("Inventory.Find: %d calls, %d of them in the first load"):format(finds.total, findsAtLoad))
 
 --

@@ -170,6 +170,14 @@ local subMeta = {
         end
     end,
 }
+fake.subMeta = subMeta
+
+-- [played] api-check run 9 (952-4): controls as made
+local MADE = {
+    Button = { canToggle = false, isToggled = false, mode = 1, associatedObjectID = -1 },
+    Check = { value = false, buttonSize = 0, alignment = -1 },
+    InputField = { maxLength = 0, filterMode = 0, visibility = 0, inputMode = 0, emptyText = "" },
+}
 
 local function new(kind, parent)
     fake.version = fake.version + 1
@@ -187,6 +195,9 @@ local function new(kind, parent)
     end
     for _, name in ipairs(SUBS[kind] or {}) do
         c._props[name] = setmetatable({ content = "" }, subMeta)
+    end
+    for k, v in pairs(MADE[kind] or {}) do
+        c._props[k] = v
     end
     fake.all[#fake.all + 1] = c
     return c
@@ -264,9 +275,14 @@ end
 local methods = {}
 
 -- set in place, no new table
+-- [played] run 10: a wrapped 32-bit int
+local function int32(v)
+    return math.tointeger((math.floor((v or 0) + 0.5) + 2 ^ 31) % 2 ^ 32 - 2 ^ 31)
+end
+
 function methods:SetPos(x, y, xp, yp, xs, ys)
     local p = self._pos
-    p.x, p.y, p.xp, p.yp, p.xs, p.ys = x or 0, y or 0, xp or 0, yp or 0, xs or 0, ys or 0
+    p.x, p.y, p.xp, p.yp, p.xs, p.ys = int32(x), int32(y), xp or 0, yp or 0, xs or 0, ys or 0
 end
 
 function methods:SetX(x, xp, xs)
@@ -279,7 +295,7 @@ end
 
 function methods:SetSize(w, h, wp, hp)
     local s = self._size
-    s.w, s.h, s.wp, s.hp = w or 0, h or 0, wp or 0, hp or 0
+    s.w, s.h, s.wp, s.hp = int32(w), int32(h), wp or 0, hp or 0
 end
 
 function methods:SetWidth(w, wp)
@@ -385,6 +401,20 @@ function methods:IterateStaticComponents(fn)
 end
 methods.IterateDynamicComponents = methods.IterateStaticComponents
 
+-- [played] api-check run 8 (952-4): entries, selection, events
+-- events from triggerEvents wait for input.tick, two a change
+fake.pending = {}
+local function queue(c, old, new)
+    fake.pending[#fake.pending + 1] = { c, old or new, 0 }
+    fake.pending[#fake.pending + 1] = { c, new, 1 }
+end
+
+local function entryOf(c, entryId)
+    for i, e in ipairs(c._props.entries or {}) do
+        if e.id == entryId then return e, i end
+    end
+end
+
 -- entries by id, arrays from 0
 function methods:SetEntries(entries, selected)
     local list = {}
@@ -403,23 +433,111 @@ function methods:SetEntries(entries, selected)
     return true
 end
 
--- argument order differs by kind
+-- argument order differs by kind; a list takes a repeated id, a combo refuses it
 function methods:Add(a, b)
     local list = self._props.entries or {}
-    if self._kind == "RadioGroup" or self._kind == "Carousel" then
-        list[#list + 1] = { id = a, label = b }
-    else
-        list[#list + 1] = { id = b, label = a }
-    end
+    local entryId, label = b, a
+    if self._kind == "RadioGroup" or self._kind == "Carousel" then entryId, label = a, b end
+    if self._kind ~= "List" and entryOf(self, entryId) then return false end
+    list[#list + 1] = { id = entryId, label = label }
     self._props.entries = list
-    if self._props.selectedID == nil and self._kind ~= "List" then
+    -- [played] carousels and radio groups pick their first; combos and lists do not
+    if self._props.selectedID == nil and (self._kind == "Carousel" or self._kind == "RadioGroup") then
         self._props.selectedID = list[1].id
+        list[1].selected = self._kind == "RadioGroup" or nil
     end
     return true
 end
 
--- a slider's range and value
+-- a combo: nil back, events only when asked
+function methods:Select(entryId, trigger)
+    if entryOf(self, entryId) == nil then return nil end
+    local old = self._props.selectedID
+    self._props.selectedID = entryId
+    if trigger == true then queue(self, old, entryId) end
+end
+
+-- a list or radio group: maxSelected 1 as made
+function methods:SetEntrySelected(entryId, selected, trigger)
+    local e = entryOf(self, entryId)
+    if e == nil then return nil end
+    if selected and not e.selected then
+        local chosen = 0
+        for _, other in ipairs(self._props.entries) do
+            if other.selected then chosen = chosen + 1 end
+        end
+        local most = self._props.maxSelected or 1
+        if self._kind == "RadioGroup" then
+            -- [inferred] the newest replaces the oldest at the limit
+            if chosen >= (self._props.radioMost or 1) then
+                for _, other in ipairs(self._props.entries) do other.selected = false end
+            end
+        elseif chosen >= most then
+            -- [inferred] a full list keeps what it has
+            return true
+        end
+    end
+    e.selected = selected and true or false
+    if self._kind == "RadioGroup" and selected then self._props.selectedID = entryId end
+    if trigger == true then queue(self, nil, entryId) end
+    return true
+end
+methods.SetOptionSelected = methods.SetEntrySelected
+
+function methods:GetEntrySelected(entryId)
+    local e = entryOf(self, entryId)
+    return e ~= nil and e.selected == true
+end
+
+function methods:UnselectAll()
+    for _, e in ipairs(self._props.entries or {}) do e.selected = false end
+    if self._kind == "ComboField" then self._props.selectedID = -1 end
+end
+
+function methods:HasEntry(entryId)
+    return entryOf(self, entryId) ~= nil
+end
+
+-- the selected entry removed: the selection moves on
+function methods:Remove(entryId)
+    local _, i = entryOf(self, entryId)
+    if i == nil then return false end
+    table.remove(self._props.entries, i)
+    if self._props.selectedID == entryId then
+        local first = self._props.entries[1]
+        self._props.selectedID = first and first.id or -1
+    end
+    return true
+end
+
+function methods:SetSelectionLimits(least, most)
+    if least > most then return false end
+    self._props.radioMost = most
+    return true
+end
+
+-- out of range reads -1
+function methods:GetSelectedValue(index)
+    local n = 0
+    for _, e in ipairs(self._props.entries or {}) do
+        if e.selected then
+            if n == index then return e.id end
+            n = n + 1
+        end
+    end
+    return -1
+end
+
+-- a slider's range, a text box's length
 function methods:Setup(a, b, c)
+    if self._kind == "InputField" then
+        if c == nil then error("stack index 2, expected number, received no value", 2) end
+        -- [played] 0 reads 255, -1 reads 9999
+        local most = c == 0 and 255 or c
+        if most < 0 or most > 9999 then most = 9999 end
+        self._props.visibility, self._props.filterMode, self._props.maxLength = a, b, most
+        return true
+    end
     if self._kind ~= "Slider" then
         return true
     end
@@ -473,6 +591,9 @@ function methods:AddTriangle() end
 function methods:Clear()
     self._ops = {}
     self._props.entries = nil
+    -- a combo reads -1 after, a carousel 0
+    if self._kind == "ComboField" then self._props.selectedID = -1 end
+    if self._kind == "Carousel" then self._props.selectedID = 0 end
 end
 
 -- ui.ComponentType names, per ui.d.ts
@@ -517,7 +638,98 @@ local reads = {
     isClicked = function() return false end,
     numElements = function(c) return #c._ops end,
     type = function(c) return "ui.ComponentType." .. (TYPE_NAMES[c._kind] or c._kind) end,
+    -- a new table of new entries each read
+    entries = function(c)
+        local out = {}
+        for i, e in ipairs(c._props.entries or {}) do
+            out[i] = { text = e.label, id = e.id, selected = e.selected == true, enabled = e.enabled ~= false,
+                visible = e.visible ~= false }
+        end
+        return out
+    end,
+    selectedEntries = function(c)
+        local out = {}
+        for _, e in ipairs(c._props.entries or {}) do
+            if e.selected then out[#out + 1] = { text = e.label, id = e.id, selected = true } end
+        end
+        return out
+    end,
+    numSelectedEntries = function(c)
+        local n = 0
+        for _, e in ipairs(c._props.entries or {}) do
+            if e.selected then n = n + 1 end
+        end
+        return n
+    end,
+    selectedValues = function(c)
+        local out = {}
+        for _, e in ipairs(c._props.entries or {}) do
+            if e.selected then out[#out + 1] = e.id end
+        end
+        return out
+    end,
+    numEntries = function(c) return #(c._props.entries or {}) end,
+    maxSelected = function(c) return c._props.maxSelected or 1 end,
+    selectedID = function(c) return c._props.selectedID or -1 end,
+    hasSelection = function(c) return (c._props.selectedID or -1) ~= -1 end,
+    selectedLabel = function(c)
+        local e = entryOf(c, c._props.selectedID)
+        return e and e.label or ""
+    end,
 }
+
+-- [played] run 9: a hidden box reads empty
+reads.content = function(c)
+    if c._props.visibility == "ui.TextContentVisibilityMode.HIDDEN" then return "" end
+    return c._props.content
+end
+reads.contentQuantity = function(c)
+    if c._props.filterMode == "ui.InputFieldFilterMode.NUMERIC" then return tonumber(c._props.content) or 0 end
+    return c._props.contentQuantity
+end
+-- a button's or check's label is its text
+reads.label = function(c)
+    if c._kind == "Button" or c._kind == "Check" then return c._props.text.content end
+    return c._props.label
+end
+
+-- [played] run 9: what a control's fields take
+local TYPES = {
+    InputField = { content = "string" },
+    Check = { value = "boolean", label = "string" },
+    Button = { isToggled = "boolean", label = "string" },
+}
+
+-- true when the write is handled here
+local function controlWrite(c, k, v)
+    local want = TYPES[c._kind][k]
+    if want ~= nil and type(v) ~= want then
+        error(("stack index 3, expected %s, received %s"):format(want, v == nil and "nil" or type(v)), 3)
+    end
+    local p = c._props
+    if c._kind == "InputField" and (k == "filterMode" or k == "maxLength") then
+        error("sol: cannot write to a readonly property", 3)
+    elseif k == "label" then
+        p.text.content = v
+    elseif k == "isToggled" then
+        p.isToggled = p.canToggle and v
+    elseif k == "buttonSize" then
+        p.buttonSize = v % 256
+    elseif k == "content" and c._kind == "InputField" then
+        -- before Setup nothing fits
+        if p.maxLength == 0 then return true end
+        if p.filterMode == "ui.InputFieldFilterMode.NUMERIC" then
+            v = v:match("^%d*")
+            if v == "" then v = "0" end
+        end
+        p.content = v:sub(1, p.maxLength)
+        -- heard a frame late, even unchanged
+        fake.pending[#fake.pending + 1] = { c, 0, p.content, "ONCONTENTCHANGED" }
+    else
+        return false
+    end
+    return true
+end
 
 -- documented but absent in the client
 local MISSING = { RadioGroup = { SetEntries = true } }
@@ -568,6 +780,8 @@ compMeta = {
             methods.SetPos(c, v.x, v.y, v.xParentPc, v.yParentPc, v.xSelfPc, v.ySelfPc)
         elseif k == "size" then
             methods.SetSize(c, v.width, v.height, v.widthParentPc, v.heightParentPc)
+        elseif TYPES[c._kind] ~= nil and controlWrite(c, k, v) then
+            return
         else
             c._props[k] = v
         end
@@ -714,6 +928,7 @@ end
 fake.methods = methods
 fake.new = new
 fake.KINDS = KINDS
+fake.reads = reads
 -- userdata in game
 fake.metas = { compMeta, handleMeta, fontMeta }
 
