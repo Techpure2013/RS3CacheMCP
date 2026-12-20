@@ -168,6 +168,8 @@ local Event = setmetatable({}, {
 })
 
 local fire
+-- the live view, set when RS3_SIM_LIVE is
+local LIVE
 do
     local GONE = { NPCEntityRemoved = "npcEntity", PlayerEntityRemoved = "playerEntity",
         ObjStackEntityRemoved = "objStackEntity", LocEntityRemoved = "locEntity" }
@@ -184,6 +186,9 @@ do
         if gone then rawset(gone, "isValid", true) end
         local was = clientMod.DRAWING
         clientMod.DRAWING = channel == "Draw" or channel == "EntityDraw"
+        if LIVE and #list > 0 and channel ~= "Logic" and channel ~= "ServerLogic" and not clientMod.DRAWING then
+            LIVE.event = channel
+        end
         for i, fn in ipairs(list) do
             fn(payload)
             if i == 1 and gone then rawset(gone, "isValid", false) end
@@ -751,6 +756,7 @@ local function step(n)
         if not clientMod.LEAN or clientMod.FRAME % 4 == 0 then
             fire("Draw", { timeDeltaSecs = FRAME_MS * (clientMod.LEAN and 4 or 1) / 1000 })
         end
+        if LIVE then LIVE.tick() end
     end
 end
 
@@ -958,9 +964,9 @@ local function hostLayer(owner, ev)
     local layer = hostLayers[key]
     if layer == nil then
         layer = c.ui.Layer.new(c.ui.Interfaces:GetComponent(96796734))
-        -- panel size [inferred], unmeasured
+        -- [inferred] panel size off a 12-20 screenshot
         layer:SetPos(1600, 600)
-        layer:SetSize(300, 400)
+        layer:SetSize(540, 448)
         hostLayers[key] = layer
     else
         layer:DeleteAll()
@@ -1024,6 +1030,11 @@ local function keptTotal()
     for _, k in pairs(c:keptCallbacks()) do n = n + k end
     return n
 end
+if os.getenv("RS3_SIM_LIVE") then
+    LIVE = assert(loadfile(HERE .. "sim/live.lua"))({ HERE = HERE, c = c, clientMod = clientMod, stimulus = stimulus,
+        keptTotal = keptTotal, fights = fights, name = name, dir = os.getenv("RS3_SIM_LIVE"),
+        simMs = function() return simMs end })
+end
 local clickRounds = {}
 -- census results, out of the heap figures
 fights.censusKB = 0
@@ -1070,8 +1081,14 @@ local function clickRound()
         for _, layer in pairs(hostLayers) do layer._props.hidden = true end
         fireHosted(panel, EVENTS[panel], 1)
         pruneHosts()
-        for key, layer in pairs(hostLayers) do
-            if key:sub(-#panel) == panel then layer._props.hidden = false end
+        -- [inferred] one plugin's panel a pass
+        local keys = {}
+        for key in pairs(hostLayers) do
+            if key:sub(-#panel) == panel then keys[#keys + 1] = key end
+        end
+        table.sort(keys)
+        if #keys > 0 then
+            hostLayers[keys[(#clickRounds // 2) % #keys + 1]]._props.hidden = false
         end
         step(2)
         if stimulus.log then

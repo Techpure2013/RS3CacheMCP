@@ -341,6 +341,7 @@ end
 -- every gesture the target listens for
 local function actOn(c, t, x, y, step)
     c.input.move(x, y)
+    if stimulus.onAct then stimulus.onAct(t, x, y) end
     step(2)
     if hooked(c, t, "ONSCROLLWHEEL") then
         for _, d in ipairs({ 1, -1, -3, 3 }) do

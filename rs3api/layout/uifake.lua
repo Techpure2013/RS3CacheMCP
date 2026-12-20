@@ -327,17 +327,20 @@ function methods:Destroy()
     self._destroyed = true
 end
 
+-- store the part, not the handle
 function methods:MoveToFront()
-    local p = unlink(self)
+    local c = fake.unwrap(self)
+    local p = unlink(c)
     if p ~= nil then
-        p._children[#p._children + 1] = self
+        p._children[#p._children + 1] = c
     end
 end
 
 function methods:MoveToBack()
-    local p = unlink(self)
+    local c = fake.unwrap(self)
+    local p = unlink(c)
     if p ~= nil then
-        table.insert(p._children, 1, self)
+        table.insert(p._children, 1, c)
     end
 end
 

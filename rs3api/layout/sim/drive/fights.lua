@@ -50,6 +50,7 @@ fights.start = function(enc)
         varEvent("VarPlayer", "NPCTARGET", -1, uid)
         varEvent("VarPlayer", "COMBATV2_CHANNEL_TARGET_NPC_UID", 0, uid)
         varEvent("VarClient", "COMBATV2_TARGET_SIDE_PANEL_HEALTH", 0, 100)
+        varEvent("VarPlayer", "COMBATV2_PLAYER_IS_IN_COMBAT", 0, 1)
     end)
     local hp = 100
     for k, left in ipairs({ 70, 40, 15 }) do
@@ -68,6 +69,8 @@ fights.start = function(enc)
         xpEvent("ATTACK", 40)
         xpEvent("HITPOINTS", 13)
     end)
+    -- [inferred] combat flag lingers after the kill
+    later(death + SERVER * 10, function() varEvent("VarPlayer", "COMBATV2_PLAYER_IS_IN_COMBAT", 1, 0) end)
     later(death + SERVER, function()
         for _, stack in ipairs(world.killLoot(npc)) do
             fire("ObjStackEntityAdded", payloadOf({ objStackEntity = stack, objType = rawget(stack, "_objType"),
