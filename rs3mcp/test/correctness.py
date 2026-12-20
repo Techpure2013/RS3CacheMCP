@@ -3153,6 +3153,38 @@ def test_overlay_reads_the_newer_copy():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def test_simkit_scrubs_the_player():
+    """simkit/ ships client facts measured on one player's client. The display name the client
+    gave back and the home folder in its error messages must not reach the repo."""
+    import shutil
+    import sqlite3
+    from rs3api import simkit
+    tmp = tempfile.mkdtemp(prefix="simkit-")
+    path = os.path.join(tmp, "facts.db")
+    home = os.path.expanduser("~").replace("/", "\\")
+    db = sqlite3.connect(path)
+    db.execute("create table facts (build text, measured text, api text, kind text, how text, args text, "
+               "outcome text, detail text, step text)")
+    db.execute("insert into facts (api, kind, detail) values ('Player.GetEntity', 'call', ?)",
+               (json.dumps({"fields": {"displayName": "string"}, "values": {"displayName": "Some Name"}}),))
+    db.execute("insert into facts (api, kind, detail) values ('ui.Text.new', 'call', ?)",
+               ("throws: %s\\RS3Plugins\\x.lua:3 by Some Name" % home,))
+    db.commit()
+    db.close()
+    try:
+        simkit.scrub_facts(path)
+        with open(path, "rb") as fh:
+            data = fh.read()
+        check("simkit: the display name is gone", "Some Name".encode("utf-8") in data, False)
+        check("simkit: the home folder is gone", home.encode("utf-8") in data, False)
+        db = sqlite3.connect(path)
+        shown = json.loads(db.execute("select detail from facts where api = 'Player.GetEntity'").fetchone()[0])
+        db.close()
+        check("simkit: the name reads as the stand-in", shown["values"]["displayName"], simkit.STAND_IN_NAME)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def test_openrs2_fetches_what_the_client_lags_on():
     """The 2026-11-07 rebuild found 867 config records that would not unpack: the client had the
     10-28 index and its 10-15 copies of those groups, and the sync skipped every archive the client
@@ -5013,7 +5045,7 @@ TESTS = [test_everything_compiles, test_escape_guard, test_brief_features_logged
          test_toolset_file, test_toolsets, test_spill_and_brief, test_answer_size, test_resources,
          test_continuation, test_protocol, test_claims,
          test_drift_runs, test_scan_cache, test_script_index, test_vars, test_iface, test_iface_live, test_iface_live_second_log,
-         test_cache, test_index, test_invariants, test_opcode_specs, test_update_check, test_name_lists, test_quests, test_sprites, test_maplocs, test_maptiles, test_mapwalk, test_mapnear, test_mapscene, test_worldaudit, test_memo, test_agent_view, test_dev_loop, test_zone, test_zone_ui, test_research_store, test_citation_check, test_research_find, test_research_network, test_research_cli, test_research_review, test_research_source_is_not_html, test_research_json_reads_as_text, test_research_gate, test_gateway, test_chat, test_runner, test_context, test_judge, test_unseen_numbers_and_files, test_claim_head, test_second_opinion, test_labels, test_all_registered,test_maprender, test_big_model, test_sprite_names, test_textures, test_docs, test_wiki_offline, test_dds_rounding, test_kept_numbers, test_likeliest, test_stack_context_sets_aside_unread, test_stack_ties_two_unknowns, test_stack_ties_ops_of_one_script, test_overlay_reads_the_newer_copy, test_openrs2_fetches_what_the_client_lags_on, test_js5_groups_split_and_never_vanish, test_new_opcodes_are_learned, test_a_failed_decode_keeps_its_row, test_live_dumps_list_each_component_once, test_name_lists_take_the_clients_names, test_literal_search_says_the_index_narrowed_it, test_a_beta_cache_stays_beta, test_changed_groups, test_refresh_matches_extract, test_calibration, test_script_names, test_cross_tool, test_regressions,
+         test_cache, test_index, test_invariants, test_opcode_specs, test_update_check, test_name_lists, test_quests, test_sprites, test_maplocs, test_maptiles, test_mapwalk, test_mapnear, test_mapscene, test_worldaudit, test_memo, test_agent_view, test_dev_loop, test_zone, test_zone_ui, test_research_store, test_citation_check, test_research_find, test_research_network, test_research_cli, test_research_review, test_research_source_is_not_html, test_research_json_reads_as_text, test_research_gate, test_gateway, test_chat, test_runner, test_context, test_judge, test_unseen_numbers_and_files, test_claim_head, test_second_opinion, test_labels, test_all_registered,test_maprender, test_big_model, test_sprite_names, test_textures, test_docs, test_wiki_offline, test_dds_rounding, test_kept_numbers, test_likeliest, test_stack_context_sets_aside_unread, test_stack_ties_two_unknowns, test_stack_ties_ops_of_one_script, test_overlay_reads_the_newer_copy, test_openrs2_fetches_what_the_client_lags_on, test_simkit_scrubs_the_player, test_js5_groups_split_and_never_vanish, test_new_opcodes_are_learned, test_a_failed_decode_keeps_its_row, test_live_dumps_list_each_component_once, test_name_lists_take_the_clients_names, test_literal_search_says_the_index_narrowed_it, test_a_beta_cache_stays_beta, test_changed_groups, test_refresh_matches_extract, test_calibration, test_script_names, test_cross_tool, test_regressions,
          test_wikiexpand, test_wikidrops, test_dropguess, test_dropstats, test_droplogsave, test_dropsim, test_dropsim_real,
          test_droptable, test_dropexport, test_reader_widths]
 

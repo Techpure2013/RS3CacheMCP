@@ -1,0 +1,2795 @@
+{
+ "found": 384,
+ "withWalkthrough": 110,
+ "quests": [
+  {
+   "title": "Cabin Fever",
+   "configName": "CABIN_FEVER",
+   "configID": 296,
+   "varId": 2326,
+   "completeAt": 140
+  },
+  {
+   "title": "Tower of Life",
+   "configName": "TOWER_OF_LIFE",
+   "configID": 1,
+   "varId": -9804,
+   "completeAt": 18,
+   "walkthrough": "tower-of-life/tower-of-life.lua"
+  },
+  {
+   "title": "Scorpion Catcher",
+   "configName": "SCORPION_CATCHER",
+   "configID": 265,
+   "varId": 2747,
+   "completeAt": 6,
+   "walkthrough": "scorpion-catcher/scorpion-catcher.lua"
+  },
+  {
+   "title": "The Golem",
+   "configName": "GOLEM",
+   "configID": 286,
+   "varId": -13640,
+   "completeAt": 10,
+   "walkthrough": "the-golem/the-golem.lua"
+  },
+  {
+   "title": "Rocking Out",
+   "configName": "ROCKING_OUT",
+   "configID": 4,
+   "varId": -12463,
+   "completeAt": 100
+  },
+  {
+   "title": "The Path of Glouphrie",
+   "configName": "PATH_OF_GLOUPHRIE",
+   "configID": 320,
+   "varId": -10475,
+   "completeAt": 200
+  },
+  {
+   "title": "Cook's Assistant",
+   "configName": "COOKS_ASSISTANT",
+   "configID": 257,
+   "varId": 2492,
+   "completeAt": 2,
+   "walkthrough": "cooks-assistant/cooks-assistant.lua"
+  },
+  {
+   "title": "Witch's House",
+   "configName": "WITCHS_HOUSE",
+   "configID": 263,
+   "varId": 2276,
+   "completeAt": 7,
+   "walkthrough": "witchs-house/witchs-house.lua"
+  },
+  {
+   "title": "Elemental Workshop I",
+   "configName": "ELEMENTAL_WORKSHOP_I",
+   "configID": 275,
+   "varId": 2675,
+   "completeAt": 524288,
+   "walkthrough": "elemental-workshop-i/elemental-workshop-i.lua"
+  },
+  {
+   "title": "Priest in Peril",
+   "configName": "PRIEST_IN_PERIL",
+   "configID": 276,
+   "varId": 2171,
+   "completeAt": 60,
+   "walkthrough": "priest-in-peril/priest-in-peril.lua"
+  },
+  {
+   "title": "Shades of Mort'ton",
+   "configName": "SHADES_OF_MORTTON",
+   "configID": 279,
+   "varId": 2620,
+   "completeAt": 85
+  },
+  {
+   "title": "Love Story",
+   "configName": "LOVE_STORY",
+   "configID": 340,
+   "varId": -12599,
+   "completeAt": 150
+  },
+  {
+   "title": "The Slug Menace",
+   "configName": "SLUG_MENACE",
+   "configID": 312,
+   "varId": -12627,
+   "completeAt": 14
+  },
+  {
+   "title": "Death to the Dorgeshuun",
+   "configName": "DEATH_TO_THE_DORGESHUUN",
+   "configID": 13,
+   "varId": -11534,
+   "completeAt": 13
+  },
+  {
+   "title": "Spirit of Summer",
+   "configName": "SPIRIT_OF_SUMMER",
+   "configID": 331,
+   "varId": -12014,
+   "completeAt": 75
+  },
+  {
+   "title": "Ernest the Chicken",
+   "configName": "ERNEST_THE_CHICKEN",
+   "configID": 15,
+   "varId": 2183,
+   "completeAt": 3,
+   "walkthrough": "ernest-the-chicken/ernest-the-chicken.lua"
+  },
+  {
+   "title": "Watchtower",
+   "configName": "WATCHTOWER",
+   "configID": 16,
+   "varId": 2397,
+   "completeAt": 13
+  },
+  {
+   "title": "Romeo and Juliet",
+   "configName": "ROMEO_AND_JULIET",
+   "configID": 17,
+   "varId": 2692,
+   "completeAt": 100
+  },
+  {
+   "title": "The Tale of the Muspah",
+   "configName": "TALE_OF_THE_MUSPAH",
+   "configID": 18,
+   "varId": -11229,
+   "completeAt": 250
+  },
+  {
+   "title": "In Search of the Myreque",
+   "configName": "IN_SEARCH_OF_THE_MYREQUE",
+   "configID": 283,
+   "varId": 2696,
+   "completeAt": 105
+  },
+  {
+   "title": "Swept Away",
+   "configName": "SWEPT_AWAY",
+   "configID": 20,
+   "varId": -9848,
+   "completeAt": 50,
+   "walkthrough": "swept-away/swept-away.lua"
+  },
+  {
+   "title": "In Aid of the Myreque",
+   "configName": "IN_AID_OF_THE_MYREQUE",
+   "configID": 21,
+   "varId": -11499,
+   "completeAt": 430,
+   "walkthrough": "in-aid-of-the-myreque/in-aid-of-the-myreque.lua"
+  },
+  {
+   "title": "My Arm's Big Adventure",
+   "configName": "MY_ARMS_BIG_ADVENTURE",
+   "configID": 314,
+   "varId": -9988,
+   "completeAt": 320
+  },
+  {
+   "title": "Catapult Construction",
+   "configName": "CATAPULT_CONSTRUCTION",
+   "configID": 23,
+   "varId": -12211,
+   "completeAt": 60
+  },
+  {
+   "title": "Lunar Diplomacy",
+   "configName": "LUNAR_DIPLOMACY",
+   "configID": 24,
+   "varId": -10237,
+   "completeAt": 190
+  },
+  {
+   "title": "Dealing with Scabaras",
+   "configName": "DEALING_WITH_SCABARAS",
+   "configID": 323,
+   "varId": -13431,
+   "completeAt": 700,
+   "walkthrough": "dealing-with-scabaras/dealing-with-scabaras.lua"
+  },
+  {
+   "title": "The Darkness of Hallowvale",
+   "configName": "DARKNESS_OF_HALLOWVALE",
+   "configID": 311,
+   "varId": -10205,
+   "completeAt": 320
+  },
+  {
+   "title": "The Restless Ghost",
+   "configName": "RESTLESS_GHOST",
+   "configID": 27,
+   "varId": 2324,
+   "completeAt": 5,
+   "walkthrough": "the-restless-ghost/the-restless-ghost.lua"
+  },
+  {
+   "title": "Murder Mystery",
+   "configName": "MURDER_MYSTERY",
+   "configID": 28,
+   "varId": 2364,
+   "completeAt": 2,
+   "walkthrough": "murder-mystery/murder-mystery.lua"
+  },
+  {
+   "title": "All Fired Up",
+   "configName": "ALL_FIRED_UP",
+   "configID": 29,
+   "varId": -13519,
+   "completeAt": 90,
+   "walkthrough": "all-fired-up/all-fired-up.lua"
+  },
+  {
+   "title": "Recipe for Disaster",
+   "configName": "RECIPE_FOR_DISASTER",
+   "configID": 30,
+   "varId": -12709,
+   "completeAt": 5
+  },
+  {
+   "title": "Underground Pass",
+   "configName": "UNDERGROUND_PASS",
+   "configID": 270,
+   "varId": 2426,
+   "completeAt": 10,
+   "walkthrough": "underground-pass/underground-pass.lua"
+  },
+  {
+   "title": "Grim Tales",
+   "configName": "GRIM_TALES",
+   "configID": 319,
+   "varId": -13607,
+   "completeAt": 60
+  },
+  {
+   "title": "Fur 'n Seek",
+   "configName": "FUR_N_SEEK",
+   "configID": 33,
+   "varId": -9903,
+   "completeAt": 5
+  },
+  {
+   "title": "Dwarf Cannon",
+   "configName": "DWARF_CANNON",
+   "configID": 34,
+   "varId": 2732,
+   "completeAt": 11,
+   "walkthrough": "dwarf-cannon/dwarf-cannon.lua"
+  },
+  {
+   "title": "Forgiveness of a Chaos Dwarf",
+   "configName": "FORGIVENESS",
+   "configID": 35,
+   "varId": -10545,
+   "completeAt": 80
+  },
+  {
+   "title": "A Soul's Bane",
+   "configName": "SOULS_BANE",
+   "configID": 36,
+   "varId": -12393,
+   "completeAt": 13,
+   "walkthrough": "a-souls-bane/a-souls-bane.lua"
+  },
+  {
+   "title": "The Lost Tribe",
+   "configName": "LOST_TRIBE",
+   "configID": 37,
+   "varId": -13964,
+   "completeAt": 11
+  },
+  {
+   "title": "Heroes' Quest",
+   "configName": "HEROES",
+   "configID": 264,
+   "varId": 2618,
+   "completeAt": 15
+  },
+  {
+   "title": "Sheep Herder",
+   "configName": "SHEEP_HERDER",
+   "configID": 39,
+   "varId": 2274,
+   "completeAt": 3,
+   "walkthrough": "sheep-herder/sheep-herder.lua"
+  },
+  {
+   "title": "Tribal Totem",
+   "configName": "TRIBAL_TOTEM",
+   "configID": 40,
+   "varId": 2783,
+   "completeAt": 5,
+   "walkthrough": "tribal-totem/tribal-totem.lua"
+  },
+  {
+   "title": "As a First Resort",
+   "configName": "AS_A_FIRST_RESORT",
+   "configID": 325,
+   "varId": -14042,
+   "completeAt": 200
+  },
+  {
+   "title": "Lost City",
+   "configName": "LOST_CITY",
+   "configID": 262,
+   "varId": 2551,
+   "completeAt": 6,
+   "walkthrough": "lost-city/lost-city.lua"
+  },
+  {
+   "title": "Animal Magnetism",
+   "configName": "ANIMAL_MAGNETISM",
+   "configID": 43,
+   "varId": -11412,
+   "completeAt": 240,
+   "walkthrough": "animal-magnetism/animal-magnetism.lua"
+  },
+  {
+   "title": "Clock Tower",
+   "configName": "CLOCK_TOWER",
+   "configID": 44,
+   "varId": 2197,
+   "completeAt": 8,
+   "walkthrough": "clock-tower/clock-tower.lua"
+  },
+  {
+   "title": "A Tail of Two Cats",
+   "configName": "TAIL_OF_TWO_CATS",
+   "configID": 45,
+   "varId": -11086,
+   "completeAt": 70
+  },
+  {
+   "title": "Spirits of the Elid",
+   "configName": "SPIRITS_OF_THE_ELID",
+   "configID": 46,
+   "varId": -12610,
+   "completeAt": 60
+  },
+  {
+   "title": "Legacy of Seergaze",
+   "configName": "LEGACY_OF_SEERGAZE",
+   "configID": 327,
+   "varId": -13979,
+   "completeAt": 500
+  },
+  {
+   "title": "Swan Song",
+   "configName": "SWAN_SONG",
+   "configID": 308,
+   "varId": -11270,
+   "completeAt": 200
+  },
+  {
+   "title": "Back to my Roots",
+   "configName": "BACK_TO_MY_ROOTS",
+   "configID": 321,
+   "varId": -13195,
+   "completeAt": 65
+  },
+  {
+   "title": "The Fremennik Trials",
+   "configName": "FREMENNIK_TRIALS",
+   "configID": 280,
+   "varId": 2262,
+   "completeAt": 10,
+   "walkthrough": "the-fremennik-trials/the-fremennik-trials.lua"
+  },
+  {
+   "title": "Demon Slayer",
+   "configName": "DEMON_SLAYER",
+   "configID": 51,
+   "varId": -17842,
+   "completeAt": 9,
+   "walkthrough": "demon-slayer/demon-slayer.lua"
+  },
+  {
+   "title": "Wolf Whistle",
+   "configName": "WOLF_WHISTLE",
+   "configID": 324,
+   "varId": -12335,
+   "completeAt": 35,
+   "walkthrough": "wolf-whistle/wolf-whistle.lua"
+  },
+  {
+   "title": "Black Knights' Fortress",
+   "configName": "BLACK_KNIGHTS_FORTRESS",
+   "configID": 53,
+   "varId": 2552,
+   "completeAt": 4
+  },
+  {
+   "title": "Observatory Quest",
+   "configName": "OBSERVATORY",
+   "configID": 271,
+   "varId": 2796,
+   "completeAt": 7,
+   "walkthrough": "observatory-quest/observatory-quest.lua"
+  },
+  {
+   "title": "Rune Mysteries",
+   "configName": "RUNE_MYSTERIES",
+   "configID": 55,
+   "varId": 2689,
+   "completeAt": 6,
+   "walkthrough": "rune-mysteries/rune-mysteries.lua"
+  },
+  {
+   "title": "Defender of Varrock",
+   "configName": "DEFENDER_OF_VARROCK",
+   "configID": 56,
+   "varId": -12164,
+   "completeAt": 250
+  },
+  {
+   "title": "Between a Rock...",
+   "configName": "BETWEEN_A_ROCK",
+   "configID": 284,
+   "varId": -12798,
+   "completeAt": 110,
+   "walkthrough": "between-a-rock/between-a-rock.lua"
+  },
+  {
+   "title": "Plague City",
+   "configName": "PLAGUE_CITY",
+   "configID": 58,
+   "varId": 2386,
+   "completeAt": 29,
+   "walkthrough": "plague-city/plague-city.lua"
+  },
+  {
+   "title": "Jungle Potion",
+   "configName": "JUNGLE_POTION",
+   "configID": 59,
+   "varId": 2484,
+   "completeAt": 12,
+   "walkthrough": "jungle-potion/jungle-potion.lua"
+  },
+  {
+   "title": "Pirate's Treasure",
+   "configName": "PIRATES_TREASURE",
+   "configID": 60,
+   "varId": 2227,
+   "completeAt": 4,
+   "walkthrough": "pirates-treasure/pirates-treasure.lua"
+  },
+  {
+   "title": "King's Ransom",
+   "configName": "KINGS_RANSOM",
+   "configID": 61,
+   "varId": -11299,
+   "completeAt": 90
+  },
+  {
+   "title": "Recruitment Drive",
+   "configName": "RECRUITMENT_DRIVE",
+   "configID": 62,
+   "varId": -12356,
+   "completeAt": 2
+  },
+  {
+   "title": "Shield of Arrav",
+   "configName": "SHIELD_OF_ARRAV",
+   "configID": 63,
+   "varId": 2738,
+   "completeAt": 7,
+   "walkthrough": "shield-of-arrav/shield-of-arrav.lua"
+  },
+  {
+   "title": "Prince Ali Rescue",
+   "configName": "PRINCE_ALI_RESCUE",
+   "configID": 259,
+   "varId": 2388,
+   "completeAt": 110
+  },
+  {
+   "title": "The Grand Tree",
+   "configName": "GRAND_TREE",
+   "configID": 269,
+   "varId": 2740,
+   "completeAt": 160
+  },
+  {
+   "title": "Dragon Slayer",
+   "configName": "DRAGON_SLAYER",
+   "configID": 66,
+   "varId": 2268,
+   "completeAt": 10
+  },
+  {
+   "title": "Rat Catchers",
+   "configName": "RATCATCHERS",
+   "configID": 294,
+   "varId": -11976,
+   "completeAt": 127
+  },
+  {
+   "title": "Rag and Bone Man",
+   "configName": "RAG_AND_BONE_MAN",
+   "configID": 68,
+   "varId": -12838,
+   "completeAt": 4,
+   "walkthrough": "rag-and-bone-man/rag-and-bone-man.lua"
+  },
+  {
+   "title": "The Dig Site",
+   "configName": "DIG_SITE",
+   "configID": 273,
+   "varId": 2205,
+   "completeAt": 9
+  },
+  {
+   "title": "Shilo Village",
+   "configName": "SHILO_VILLAGE",
+   "configID": 70,
+   "varId": 2793,
+   "completeAt": 15,
+   "walkthrough": "shilo-village/shilo-village.lua"
+  },
+  {
+   "title": "Shadow of the Storm",
+   "configName": "SHADOW_OF_THE_STORM",
+   "configID": 71,
+   "varId": -10496,
+   "completeAt": 125
+  },
+  {
+   "title": "Imp Catcher",
+   "configName": "IMP_CATCHER",
+   "configID": 72,
+   "varId": 2669,
+   "completeAt": 2,
+   "walkthrough": "imp-catcher/imp-catcher.lua"
+  },
+  {
+   "title": "A Fairy Tale I - Growing Pains",
+   "configName": "FAIRY_TALE_I",
+   "configID": 297,
+   "varId": -13287,
+   "completeAt": 90,
+   "walkthrough": "afairytaleigrowingpains/afairytaleigrowingpains.lua"
+  },
+  {
+   "title": "Myths of the White Lands",
+   "configName": "MYTHS_OF_THE_WHITE_LANDS",
+   "configID": 74,
+   "varId": -13877,
+   "completeAt": 60,
+   "walkthrough": "myths-of-the-white-lands/myths-of-the-white-lands.lua"
+  },
+  {
+   "title": "Eadgar's Ruse",
+   "configName": "EADGARS_RUSE",
+   "configID": 75,
+   "varId": 2549,
+   "completeAt": 110
+  },
+  {
+   "title": "Fishing Contest",
+   "configName": "FISHING_CONTEST",
+   "configID": 76,
+   "varId": 2331,
+   "completeAt": 5,
+   "walkthrough": "fishing-contest/fishing-contest.lua"
+  },
+  {
+   "title": "Missing My Mummy",
+   "configName": "MISSING_MY_MUMMY",
+   "configID": 77,
+   "varId": -11168,
+   "completeAt": 60
+  },
+  {
+   "title": "Tree Gnome Village",
+   "configName": "TREE_GNOME_VILLAGE",
+   "configID": 267,
+   "varId": 2661,
+   "completeAt": 9,
+   "walkthrough": "tree-gnome-village/tree-gnome-village.lua"
+  },
+  {
+   "title": "Dream Mentor",
+   "configName": "DREAM_MENTOR",
+   "configID": 79,
+   "varId": -9531,
+   "completeAt": 28
+  },
+  {
+   "title": "Smoking Kills",
+   "configName": "SMOKING_KILLS",
+   "configID": 330,
+   "varId": -9055,
+   "completeAt": 250
+  },
+  {
+   "title": "Tears of Guthix",
+   "configName": "TEARS_OF_GUTHIX",
+   "configID": 81,
+   "varId": -4910,
+   "completeAt": 2,
+   "walkthrough": "tears-of-guthix/tears-of-guthix.lua"
+  },
+  {
+   "title": "Ghosts Ahoy",
+   "configName": "GHOSTS_AHOY",
+   "configID": 82,
+   "varId": -13498,
+   "completeAt": 8,
+   "walkthrough": "ghosts-ahoy/ghosts-ahoy.lua"
+  },
+  {
+   "title": "A Void Dance",
+   "configName": "VKQ2",
+   "configID": 83,
+   "varId": -13081,
+   "completeAt": 63
+  },
+  {
+   "title": "Recipe for Disaster: Another Cook's Quest",
+   "configName": "RECIPE_FOR_DISASTER_INTRO",
+   "configID": 298,
+   "varId": -12709,
+   "completeAt": 2
+  },
+  {
+   "title": "Troll Stronghold",
+   "configName": "TROLL_STRONGHOLD",
+   "configID": 85,
+   "varId": 2347,
+   "completeAt": 50,
+   "walkthrough": "troll-stronghold/troll-stronghold.lua"
+  },
+  {
+   "title": "While Guthix Sleeps",
+   "configName": "WHILE_GUTHIX_SLEEPS",
+   "configID": 86,
+   "varId": -11859,
+   "completeAt": 910
+  },
+  {
+   "title": "In Pyre Need",
+   "configName": "IN_PYRE_NEED",
+   "configID": 87,
+   "varId": -10189,
+   "completeAt": 30
+  },
+  {
+   "title": "The Great Brain Roberry",
+   "configName": "BRAIN_QUEST",
+   "configID": 88
+  },
+  {
+   "title": "Tai Bwo Wannai Trio",
+   "configName": "TAI_BWO_WANNAI_TRIO",
+   "configID": 277,
+   "varId": 2523,
+   "completeAt": 6
+  },
+  {
+   "title": "Troll Romance",
+   "configName": "TROLL_ROMANCE",
+   "configID": 90,
+   "varId": 2135,
+   "completeAt": 45
+  },
+  {
+   "title": "Land of the Goblins",
+   "configName": "LAND_OF_THE_GOBLINS",
+   "configID": 322,
+   "varId": -13323,
+   "completeAt": 18
+  },
+  {
+   "title": "Creature of Fenkenstrain",
+   "configName": "CREATURE_OF_FENKENSTRAIN",
+   "configID": 92,
+   "varId": 2615,
+   "completeAt": 8,
+   "walkthrough": "creature-of-fenkenstrain/creature-of-fenkenstrain.lua"
+  },
+  {
+   "title": "Waterfall Quest",
+   "configName": "WATERFALL",
+   "configID": 93,
+   "varId": 2353,
+   "completeAt": 10,
+   "walkthrough": "waterfall-quest/waterfall-quest.lua"
+  },
+  {
+   "title": "Elemental Workshop II",
+   "configName": "ELEMENTAL_WORKSHOP_II",
+   "configID": 313,
+   "varId": -13675,
+   "completeAt": 11
+  },
+  {
+   "title": "Summer's End",
+   "configName": "SUMMERS_END",
+   "configID": 95,
+   "varId": -11429,
+   "completeAt": 35
+  },
+  {
+   "title": "Kennith's Concerns",
+   "configName": "KENNITHS_CONCERNS",
+   "configID": 326,
+   "varId": -11335,
+   "completeAt": 100
+  },
+  {
+   "title": "Enakhra's Lament",
+   "configName": "ENAKHRAS_LAMENT",
+   "configID": 97,
+   "varId": -9741,
+   "completeAt": 70
+  },
+  {
+   "title": "Forgettable Tale of a Drunken Dwarf",
+   "configName": "FORGETTABLE_TALE",
+   "configID": 290,
+   "varId": -11918,
+   "completeAt": 140
+  },
+  {
+   "title": "Doric's Quest",
+   "configName": "DORICS",
+   "configID": 260,
+   "varId": 2261,
+   "completeAt": 100
+  },
+  {
+   "title": "Regicide",
+   "configName": "REGICIDE",
+   "configID": 278,
+   "varId": 2102,
+   "completeAt": 15
+  },
+  {
+   "title": "Rum Deal",
+   "configName": "RUM_DEAL",
+   "configID": 101,
+   "varId": 2100,
+   "completeAt": 19
+  },
+  {
+   "title": "Big Chompy Bird Hunting",
+   "configName": "BIG_CHOMPY_BIRD_HUNTING",
+   "configID": 102,
+   "varId": 2772,
+   "completeAt": 65
+  },
+  {
+   "title": "Wanted!",
+   "configName": "WANTED",
+   "configID": 292,
+   "varId": -12924,
+   "completeAt": 11
+  },
+  {
+   "title": "Zogre Flesh Eaters",
+   "configName": "ZOGRE_FLESH_EATERS",
+   "configID": 104,
+   "varId": -10449,
+   "completeAt": 14
+  },
+  {
+   "title": "Horror from the Deep",
+   "configName": "HORROR_FROM_THE_DEEP",
+   "configID": 281,
+   "varId": -11414,
+   "completeAt": 10
+  },
+  {
+   "title": "Fight Arena",
+   "configName": "FIGHT_ARENA",
+   "configID": 268,
+   "varId": 2595,
+   "completeAt": 14,
+   "walkthrough": "fight-arena/fight-arena.lua"
+  },
+  {
+   "title": "Enlightened Journey",
+   "configName": "ENLIGHTENED_JOURNEY",
+   "configID": 315,
+   "varId": -12530,
+   "completeAt": 200
+  },
+  {
+   "title": "Merlin's Crystal",
+   "configName": "MERLINS_CRYSTAL",
+   "configID": 108,
+   "varId": 2178,
+   "completeAt": 7,
+   "walkthrough": "merlins-crystal/merlins-crystal.lua"
+  },
+  {
+   "title": "Perils of Ice Mountain",
+   "configName": "PERILS_OF_ICE_MOUNTAIN",
+   "configID": 328,
+   "varId": -11096,
+   "completeAt": 150
+  },
+  {
+   "title": "Roving Elves",
+   "configName": "ROVING_ELVES",
+   "configID": 110,
+   "varId": 2286,
+   "completeAt": 6
+  },
+  {
+   "title": "Druidic Ritual",
+   "configName": "DRUIDIC_RITUAL",
+   "configID": 111,
+   "varId": -13367,
+   "completeAt": 8,
+   "walkthrough": "druidic-ritual/druidic-ritual.lua"
+  },
+  {
+   "title": "Holy Grail",
+   "configName": "HOLY_GRAIL",
+   "configID": 112,
+   "varId": 2330,
+   "completeAt": 10,
+   "walkthrough": "holy-grail/holy-grail.lua"
+  },
+  {
+   "title": "The Tourist Trap",
+   "configName": "TOURIST_TRAP",
+   "configID": 272,
+   "varId": 2501,
+   "completeAt": 30
+  },
+  {
+   "title": "The Chosen Commander",
+   "configName": "CHOSEN_COMMANDER",
+   "configID": 114,
+   "varId": -9137,
+   "completeAt": 110
+  },
+  {
+   "title": "Glorious Memories",
+   "configName": "GLORIOUS_MEMORIES",
+   "configID": 115,
+   "varId": -12907,
+   "completeAt": 45
+  },
+  {
+   "title": "Family Crest",
+   "configName": "FAMILY_CREST",
+   "configID": 116,
+   "varId": 2663,
+   "completeAt": 11
+  },
+  {
+   "title": "The Curse of Arrav",
+   "configName": "CURSE_OF_ARRAV",
+   "configID": 117,
+   "varId": -11152,
+   "completeAt": 240
+  },
+  {
+   "title": "Garden of Tranquillity",
+   "configName": "GARDEN_OF_TRANQUILLITY",
+   "configID": 291,
+   "varId": -13398,
+   "completeAt": 60
+  },
+  {
+   "title": "Legends' Quest",
+   "configName": "LEGENDS",
+   "configID": 274,
+   "varId": 2265,
+   "completeAt": 75
+  },
+  {
+   "title": "Haunted Mine",
+   "configName": "HAUNTED_MINE",
+   "configID": 120,
+   "varId": 2201,
+   "completeAt": 11
+  },
+  {
+   "title": "Sea Slug",
+   "configName": "SEA_SLUG",
+   "configID": 121,
+   "varId": 2700,
+   "completeAt": 12,
+   "walkthrough": "sea-slug/sea-slug.lua"
+  },
+  {
+   "title": "Hunt for Red Raktuber",
+   "configName": "HUNT_FOR_RED_RAKTUBER",
+   "configID": 332,
+   "varId": -13735,
+   "completeAt": 140
+  },
+  {
+   "title": "Devious Minds",
+   "configName": "DEVIOUS_MINDS",
+   "configID": 123,
+   "varId": -11915,
+   "completeAt": 80,
+   "walkthrough": "devious-minds/devious-minds.lua"
+  },
+  {
+   "title": "Making History",
+   "configName": "MAKING_HISTORY",
+   "configID": 124,
+   "varId": -9665,
+   "completeAt": 4,
+   "walkthrough": "making-history/making-history.lua"
+  },
+  {
+   "title": "Hazeel Cult",
+   "configName": "HAZEEL_CULT",
+   "configID": 125,
+   "varId": 2592,
+   "completeAt": 9,
+   "walkthrough": "hazeel-cult/hazeel-cult.lua"
+  },
+  {
+   "title": "Temple of Ikov",
+   "configName": "TEMPLE_OF_IKOV",
+   "configID": 126,
+   "varId": 2148,
+   "completeAt": 80
+  },
+  {
+   "title": "Royal Trouble",
+   "configName": "ROYAL_TROUBLE",
+   "configID": 127,
+   "varId": -12426,
+   "completeAt": 30,
+   "walkthrough": "royal-trouble/royal-trouble.lua"
+  },
+  {
+   "title": "Biohazard",
+   "configName": "BIOHAZARD",
+   "configID": 128,
+   "varId": 2535,
+   "completeAt": 16,
+   "walkthrough": "biohazard/biohazard.lua"
+  },
+  {
+   "title": "Mournings Ends Part II",
+   "configName": "MOURNINGS_ENDS_PART2",
+   "configID": 129
+  },
+  {
+   "title": "Monkey Madness",
+   "configName": "MONKEY_MADNESS",
+   "configID": 130,
+   "varId": 2762,
+   "completeAt": 9
+  },
+  {
+   "title": "Unstable Foundations",
+   "configName": "TUTORIAL_3",
+   "configID": 131,
+   "varId": 1295,
+   "completeAt": 1000
+  },
+  {
+   "title": "Vampyre Slayer",
+   "configName": "VAMPYRE_SLAYER",
+   "configID": 258,
+   "varId": -9656,
+   "completeAt": 3,
+   "walkthrough": "vampyre-slayer/vampyre-slayer.lua"
+  },
+  {
+   "title": "Nature Spirit",
+   "configName": "NATURE_SPIRIT",
+   "configID": 133,
+   "varId": 2355,
+   "completeAt": 110,
+   "walkthrough": "nature-spirit/nature-spirit.lua"
+  },
+  {
+   "title": "The Giant Dwarf",
+   "configName": "GIANT_DWARF",
+   "configID": 288,
+   "varId": -13267,
+   "completeAt": 50
+  },
+  {
+   "title": "Desert Treasure",
+   "configName": "DESERT_TREASURE",
+   "configID": 135,
+   "varId": -9483,
+   "completeAt": 15
+  },
+  {
+   "title": "The Feud",
+   "configName": "FEUD",
+   "configID": 285,
+   "varId": -9713,
+   "completeAt": 28
+  },
+  {
+   "title": "Goblin Diplomacy",
+   "configName": "GOBLIN_DIPLOMACY",
+   "configID": 137,
+   "varId": -9364,
+   "completeAt": 6,
+   "walkthrough": "goblin-diplomacy/goblin-diplomacy.lua"
+  },
+  {
+   "title": "Gertrude's Cat",
+   "configName": "GERTRUDES_CAT",
+   "configID": 138,
+   "varId": 2175,
+   "completeAt": 6,
+   "walkthrough": "gertrudes-cat/gertrudes-cat.lua"
+  },
+  {
+   "title": "TokTz-Ket-Dill",
+   "configName": "TZHAAR1",
+   "configID": 329,
+   "varId": -11387,
+   "completeAt": 63
+  },
+  {
+   "title": "Death Plateau",
+   "configName": "DEATH_PLATEAU",
+   "configID": 140,
+   "varId": -10849,
+   "completeAt": 65,
+   "walkthrough": "death-plateau/death-plateau.lua"
+  },
+  {
+   "title": "Icthlarin's Little Helper",
+   "configName": "ICS_LITTLE_HELPER",
+   "configID": 287,
+   "varId": -10988,
+   "completeAt": 26
+  },
+  {
+   "title": "Meeting History",
+   "configName": "MEETING_HISTORY",
+   "configID": 142,
+   "varId": -13719,
+   "completeAt": 20
+  },
+  {
+   "title": "The Eyes of Glouphrie",
+   "configName": "EYES_OF_GLOUPHRIE",
+   "configID": 310,
+   "varId": -12814,
+   "completeAt": 60
+  },
+  {
+   "title": "What Lies Below",
+   "configName": "WHAT_LIES_BELOW",
+   "configID": 144,
+   "varId": -10940,
+   "completeAt": 150
+  },
+  {
+   "title": "Cold War",
+   "configName": "COLD_WAR",
+   "configID": 145,
+   "varId": -10431,
+   "completeAt": 135
+  },
+  {
+   "title": "One Small Favour",
+   "configName": "ONE_SMALL_FAVOUR",
+   "configID": 146,
+   "varId": 2671,
+   "completeAt": 280,
+   "walkthrough": "one-small-favour/one-small-favour.lua"
+  },
+  {
+   "title": "Monk's Friend",
+   "configName": "MONKS_FRIEND",
+   "configID": 266,
+   "varId": 2370,
+   "completeAt": 80,
+   "walkthrough": "monks-friend/monks-friend.lua"
+  },
+  {
+   "title": "The Fremennik Isles",
+   "configName": "FREMENNIK_ISLES",
+   "configID": 148,
+   "varId": -13179,
+   "completeAt": 340
+  },
+  {
+   "title": "Eagles' Peak",
+   "configName": "EAGLES_PEAK",
+   "configID": 149,
+   "varId": -13932,
+   "completeAt": 40,
+   "walkthrough": "eagles-peak/eagles-peak.lua"
+  },
+  {
+   "title": "The Hand in the Sand",
+   "configName": "HAND_IN_THE_SAND",
+   "configID": 295,
+   "varId": -14031,
+   "completeAt": 160
+  },
+  {
+   "title": "Mountain Daughter",
+   "configName": "MOUNTAIN_DAUGHTER",
+   "configID": 151,
+   "varId": -13350,
+   "completeAt": 70
+  },
+  {
+   "title": "The Knight's Sword",
+   "configName": "KNIGHTS_SWORD",
+   "configID": 261,
+   "varId": 2547,
+   "completeAt": 7,
+   "walkthrough": "the-knights-sword/the-knights-sword.lua"
+  },
+  {
+   "title": "Olaf's Quest",
+   "configName": "OLAFS",
+   "configID": 318,
+   "varId": -11518,
+   "completeAt": 80,
+   "walkthrough": "olafs-quest/olafs-quest.lua"
+  },
+  {
+   "title": "A Fairy Tale II - Cure a Queen",
+   "configName": "FAIRY_TALE_II",
+   "configID": 309,
+   "varId": -12057,
+   "completeAt": 90
+  },
+  {
+   "title": "Another Slice of H.A.M.",
+   "configName": "ANOTHER_SLICE_OF_HAM",
+   "configID": 155,
+   "varId": -13651,
+   "completeAt": 11
+  },
+  {
+   "title": "Mournings Ends Part 1",
+   "configName": "MOURNINGS_ENDS_PART1",
+   "configID": 156
+  },
+  {
+   "title": "Throne of Miscellania",
+   "configName": "THRONE_OF_MISCELLANIA",
+   "configID": 282,
+   "varId": 2236,
+   "completeAt": 100,
+   "walkthrough": "throne-of-miscellania/throne-of-miscellania.lua"
+  },
+  {
+   "title": "Contact!",
+   "configName": "CONTACT",
+   "configID": 316,
+   "varId": -10293,
+   "completeAt": 130,
+   "walkthrough": "contact/contact.lua"
+  },
+  {
+   "title": "Recipe for Disaster: Freeing Skrach Uglogwee",
+   "configName": "RECIPE_FOR_DISASTER_OGRE",
+   "configID": 304,
+   "varId": -12763,
+   "completeAt": 170
+  },
+  {
+   "title": "Recipe for Disaster: Freeing Pirate Pete",
+   "configName": "RECIPE_FOR_DISASTER_PIRATE",
+   "configID": 301,
+   "varId": -12754,
+   "completeAt": 110
+  },
+  {
+   "title": "Recipe for Disaster: Freeing the Goblin Generals",
+   "configName": "RECIPE_FOR_DISASTER_GOBLIN",
+   "configID": 300,
+   "varId": -12726,
+   "completeAt": 40
+  },
+  {
+   "title": "Recipe for Disaster: Freeing King Awowogei",
+   "configName": "RECIPE_FOR_DISASTER_MONKEY",
+   "configID": 306,
+   "varId": -12773,
+   "completeAt": 50
+  },
+  {
+   "title": "Recipe for Disaster: Freeing Sir Amik Varze",
+   "configName": "RECIPE_FOR_DISASTER_VARZE",
+   "configID": 305,
+   "varId": -12769,
+   "completeAt": 20
+  },
+  {
+   "title": "Recipe for Disaster: Freeing Evil Dave",
+   "configName": "RECIPE_FOR_DISASTER_DAVE",
+   "configID": 303,
+   "varId": -12737,
+   "completeAt": 5
+  },
+  {
+   "title": "Recipe for Disaster: Freeing the Mountain Dwarf",
+   "configName": "RECIPE_FOR_DISASTER_DWARF",
+   "configID": 299,
+   "varId": -12751,
+   "completeAt": 60
+  },
+  {
+   "title": "Recipe for Disaster: Freeing the Lumbridge Sage",
+   "configName": "RECIPE_FOR_DISASTER_GUIDE",
+   "configID": 302,
+   "varId": -12755,
+   "completeAt": 5
+  },
+  {
+   "title": "Within the Light",
+   "configName": "WITHIN_THE_LIGHT",
+   "configID": 167,
+   "varId": -10507,
+   "completeAt": 46,
+   "walkthrough": "within-the-light/within-the-light.lua"
+  },
+  {
+   "title": "The Temple at Senntisten",
+   "configName": "TEMPLE_AT_SENNTISTEN",
+   "configID": 333,
+   "varId": -11106,
+   "completeAt": 90
+  },
+  {
+   "title": "Blood Runs Deep",
+   "configName": "BLOOD_RUNS_DEEP",
+   "configID": 334,
+   "varId": -10872,
+   "completeAt": 147
+  },
+  {
+   "title": "Nomad's Requiem",
+   "configName": "NOMADS_REQUIEM",
+   "configID": 170,
+   "varId": -10096,
+   "completeAt": 12
+  },
+  {
+   "title": "Rune Mechanics",
+   "configName": "RUNE_MECHANICS",
+   "configID": 171,
+   "varId": -10920,
+   "completeAt": 35
+  },
+  {
+   "title": "The Blood Pact",
+   "configName": "BLOOD_PACT",
+   "configID": 335,
+   "varId": -10827,
+   "completeAt": 60,
+   "walkthrough": "the-blood-pact/the-blood-pact.lua"
+  },
+  {
+   "title": "Sheep Shearer (miniquest)",
+   "configName": "SHEEP_SHEARER",
+   "configID": 173,
+   "varId": 2163,
+   "completeAt": 21,
+   "walkthrough": "sheep-shearer/sheep-shearer.lua"
+  },
+  {
+   "title": "Buyers and Cellars",
+   "configName": "BUYERS_AND_CELLARS",
+   "configID": 336,
+   "varId": -9023,
+   "completeAt": 10,
+   "walkthrough": "buyers-and-cellars/buyers-and-cellars.lua"
+  },
+  {
+   "title": "A Fairy Tale III - Battle at Ork's Rift",
+   "configName": "FAIRY_TALE_III",
+   "configID": 337,
+   "varId": -9929,
+   "completeAt": 180
+  },
+  {
+   "title": "Elemental Workshop III",
+   "configName": "ELEMENTAL_WORKSHOP_III",
+   "configID": 338,
+   "varId": -12505,
+   "completeAt": 5
+  },
+  {
+   "title": "Quiet Before the Swarm",
+   "configName": "VKQ1",
+   "configID": 339,
+   "varId": -13035,
+   "completeAt": 90
+  },
+  {
+   "title": "Witch's Potion (miniquest)",
+   "configName": "WITCHS_POTION",
+   "configID": 178,
+   "varId": 2473,
+   "completeAt": 3,
+   "walkthrough": "witchs-potion/witchs-potion.lua"
+  },
+  {
+   "title": "Gunnar's Ground",
+   "configName": "GUNNARS_GROUND",
+   "configID": 341,
+   "varId": -9189,
+   "completeAt": 100,
+   "walkthrough": "gunnars-ground/gunnars-ground.lua"
+  },
+  {
+   "title": "The Void Stares Back",
+   "configName": "VKQ3",
+   "configID": 342,
+   "varId": -13119,
+   "completeAt": 40
+  },
+  {
+   "title": "O Little Town of Daemonheim",
+   "configName": "XMAS_2010",
+   "configID": 181,
+   "varId": -14353,
+   "completeAt": 44
+  },
+  {
+   "title": "Achievement System",
+   "configName": "TASKMASTER",
+   "configID": 182
+  },
+  {
+   "title": "Do No Evil",
+   "configName": "DO_NO_EVIL",
+   "configID": 343,
+   "varId": -9325,
+   "completeAt": 315
+  },
+  {
+   "title": "Partying is Such Sweet Sorrow",
+   "configName": "HALLOWEEN_2010",
+   "configID": 184,
+   "varId": -14650,
+   "completeAt": 20
+  },
+  {
+   "title": "King of the Dwarves",
+   "configName": "KING_OF_THE_DWARVES",
+   "configID": 185,
+   "varId": -13905,
+   "completeAt": 90
+  },
+  {
+   "title": "The Prisoner of Glouphrie",
+   "configName": "PRISONER_OF_GLOUPHRIE",
+   "configID": 186,
+   "varId": -9548,
+   "completeAt": 120
+  },
+  {
+   "title": "Elemental Workshop IV",
+   "configName": "ELEMENTAL_WORKSHOP_IV",
+   "configID": 344,
+   "varId": -12171,
+   "completeAt": 9
+  },
+  {
+   "title": "A Clockwork Syringe",
+   "configName": "CLOCKWORK_SYRINGE",
+   "configID": 188,
+   "varId": -9603,
+   "completeAt": 210
+  },
+  {
+   "title": "Holly",
+   "configName": "EASTER11_HOLLY",
+   "configID": 189,
+   "varId": -14300,
+   "completeAt": 60
+  },
+  {
+   "title": "Hawthorn",
+   "configName": "EASTER11_HAWTHORN",
+   "configID": 190,
+   "varId": -14303,
+   "completeAt": 3
+  },
+  {
+   "title": "Deadliest Catch",
+   "configName": "DEADLIEST_CATCH",
+   "configID": 345,
+   "varId": -9213,
+   "completeAt": 50
+  },
+  {
+   "title": "Salt in the Wound",
+   "configName": "SALT_IN_THE_WOUND",
+   "configID": 346,
+   "varId": -9200,
+   "completeAt": 250
+  },
+  {
+   "title": "The Branches of Darkmeyer",
+   "configName": "BRANCHES_OF_DARKMEYER",
+   "configID": 347,
+   "varId": -11021,
+   "completeAt": 170
+  },
+  {
+   "title": "Ritual of the Mahjarrat",
+   "configName": "RITUAL_OF_THE_MAHJARRAT",
+   "configID": 194,
+   "varId": -11611,
+   "completeAt": 400
+  },
+  {
+   "title": "Deathcon II",
+   "configName": "HALLOWEEN_2011",
+   "configID": 195,
+   "varId": -14414,
+   "completeAt": 15
+  },
+  {
+   "title": "One Piercing Note",
+   "configName": "ONE_PIERCING_NOTE",
+   "configID": 196,
+   "varId": -12259,
+   "completeAt": 100,
+   "walkthrough": "one-piercing-note/one-piercing-note.lua"
+  },
+  {
+   "title": "Turkey Protest",
+   "configName": "THANKSGIVING_2011",
+   "configID": 197,
+   "varId": -14642,
+   "completeAt": 25
+  },
+  {
+   "title": "A Towering Feast",
+   "configName": "XMAS_2011",
+   "configID": 348,
+   "varId": -14467,
+   "completeAt": 29
+  },
+  {
+   "title": "The Firemaker's Curse",
+   "configName": "FIREMAKERS_CURSE",
+   "configID": 349,
+   "varId": -11684,
+   "completeAt": 270
+  },
+  {
+   "title": "Let Them Eat Pie",
+   "configName": "LET_THEM_EAT_PIE",
+   "configID": 350,
+   "varId": -13241,
+   "completeAt": 40,
+   "walkthrough": "let-them-eat-pie/let-them-eat-pie.lua"
+  },
+  {
+   "title": "The Elder Kiln",
+   "configName": "TZHAAR2",
+   "configID": 351,
+   "varId": -9092,
+   "completeAt": 170
+  },
+  {
+   "title": "Song from the Depths",
+   "configName": "QBD1",
+   "configID": 352,
+   "varId": -12690,
+   "completeAt": 75,
+   "walkthrough": "song-from-the-depths/song-from-the-depths.lua"
+  },
+  {
+   "title": "Carnillean Rising",
+   "configName": "CARNILLEAN_RISING",
+   "configID": 353,
+   "varId": -12990,
+   "completeAt": 100
+  },
+  {
+   "title": "Some Like It Cold",
+   "configName": "SOME_LIKE_IT_COLD",
+   "configID": 204,
+   "varId": -9392,
+   "completeAt": 175
+  },
+  {
+   "title": "Diamond in the Rough",
+   "configName": "OZAN2",
+   "configID": 356,
+   "varId": -9430,
+   "completeAt": 120,
+   "walkthrough": "diamond-in-the-rough/diamond-in-the-rough.lua"
+  },
+  {
+   "title": "Stolen Hearts",
+   "configName": "OZAN1",
+   "configID": 355,
+   "varId": -11871,
+   "completeAt": 105,
+   "walkthrough": "stolen-hearts/stolen-hearts.lua"
+  },
+  {
+   "title": "What's Mine is Yours",
+   "configName": "WHATS_MINE_IS_YOURS",
+   "configID": 357,
+   "varId": -9999,
+   "completeAt": 55,
+   "walkthrough": "whats-mine-is-yours/whats-mine-is-yours.lua"
+  },
+  {
+   "title": "Rune Memories",
+   "configName": "ARIANE2",
+   "configID": 359,
+   "varId": -16835,
+   "completeAt": 120,
+   "walkthrough": "rune-memories/rune-memories.lua"
+  },
+  {
+   "title": "The Brink of Extinction",
+   "configName": "TZHAAR3",
+   "configID": 360,
+   "varId": -16906,
+   "completeAt": 225
+  },
+  {
+   "title": "A Stray in a Manger",
+   "configName": "XMAS_2012",
+   "configID": 211,
+   "varId": -17575,
+   "completeAt": 15
+  },
+  {
+   "title": "The World Wakes",
+   "configName": "WORLD_WAKES",
+   "configID": 361,
+   "varId": -18022,
+   "completeAt": 250
+  },
+  {
+   "title": "Bringing Home the Bacon",
+   "configName": "BACON",
+   "configID": 362,
+   "varId": -18566,
+   "completeAt": 75
+  },
+  {
+   "title": "The Death of Chivalry",
+   "configName": "OWEN1",
+   "configID": 363,
+   "varId": -19967,
+   "completeAt": 170,
+   "walkthrough": "the-death-of-chivalry/the-death-of-chivalry.lua"
+  },
+  {
+   "title": "Birthright of the Dwarves",
+   "configName": "BIRTHRIGHT_OF_THE_DWARVES",
+   "configID": 215,
+   "varId": -20562,
+   "completeAt": 300
+  },
+  {
+   "title": "Missing, Presumed Death",
+   "configName": "SLISKE1",
+   "configID": 364,
+   "varId": -20622,
+   "completeAt": 100,
+   "walkthrough": "missing-presumed-death/missing-presumed-death.lua"
+  },
+  {
+   "title": "Tutorial",
+   "configName": "TUT5",
+   "configID": 256,
+   "varId": -20941,
+   "completeAt": 120
+  },
+  {
+   "title": "One of a Kind",
+   "configName": "ONE_OF_A_KIND",
+   "configID": 365,
+   "varId": -21715,
+   "completeAt": 190
+  },
+  {
+   "title": "Fate of the Gods",
+   "configName": "FOTG",
+   "configID": 366,
+   "varId": -21842,
+   "completeAt": 175
+  },
+  {
+   "title": "A Shadow over Ashdale",
+   "configName": "ASH1",
+   "configID": 367,
+   "varId": -22271,
+   "completeAt": 100,
+   "walkthrough": "a-shadow-over-ashdale/a-shadow-over-ashdale.lua"
+  },
+  {
+   "title": "The Mighty Fall",
+   "configName": "MIGHTY_FALL",
+   "configID": 368,
+   "varId": -4292,
+   "completeAt": 200
+  },
+  {
+   "title": "Plague's End",
+   "configName": "PLAGUES_END",
+   "configID": 222,
+   "varId": -23199,
+   "completeAt": 400
+  },
+  {
+   "title": "Broken Home",
+   "configName": "BROKEN_HOME",
+   "configID": 369,
+   "varId": -25562,
+   "completeAt": 50,
+   "walkthrough": "broken-home/broken-home.lua"
+  },
+  {
+   "title": "Heart of Stone",
+   "configName": "HEART_OF_STONE",
+   "configID": 224,
+   "varId": -26246,
+   "completeAt": 200
+  },
+  {
+   "title": "Dishonour among Thieves",
+   "configName": "SLISKE2",
+   "configID": 370,
+   "varId": -27013,
+   "completeAt": 120
+  },
+  {
+   "title": "Dimension of Disaster",
+   "configName": "Q200",
+   "configID": 371,
+   "varId": -27210,
+   "completeAt": 50
+  },
+  {
+   "title": "Dimension of Disaster: Coin of the Realm",
+   "configName": "Q200_INTRO",
+   "configID": 372,
+   "varId": -27210,
+   "completeAt": 40
+  },
+  {
+   "title": "Dimension of Disaster: Shield of Arrav",
+   "configName": "Q200_SOA",
+   "configID": 373,
+   "varId": -27265,
+   "completeAt": 15
+  },
+  {
+   "title": "Dimension of Disaster: Demon Slayer",
+   "configName": "Q200_DS",
+   "configID": 374,
+   "varId": -27273,
+   "completeAt": 70
+  },
+  {
+   "title": "Dimension of Disaster: Defender of Varrock",
+   "configName": "Q200_DOV",
+   "configID": 375,
+   "varId": -27285,
+   "completeAt": 45
+  },
+  {
+   "title": "Dimension of Disaster: Curse of Arrav",
+   "configName": "Q200_COA",
+   "configID": 376,
+   "varId": -27292,
+   "completeAt": 110
+  },
+  {
+   "title": "Crocodile Tears",
+   "configName": "CROCODILE_TEARS",
+   "configID": 391,
+   "varId": -36117,
+   "completeAt": 100
+  },
+  {
+   "title": "The Light Within",
+   "configName": "SEREN",
+   "configID": 378,
+   "varId": -29078,
+   "completeAt": 120
+  },
+  {
+   "title": "The Lord of Vampyrium",
+   "configName": "LORD_OF_VAMPYRIUM",
+   "configID": 379,
+   "varId": -29425,
+   "completeAt": 250
+  },
+  {
+   "title": "Call of the Ancestors",
+   "configName": "GOEBIE1",
+   "configID": 380,
+   "varId": -20930,
+   "completeAt": 200
+  },
+  {
+   "title": "Nomad's Elegy",
+   "configName": "NOMADS_ELEGY",
+   "configID": 382,
+   "varId": -30521,
+   "completeAt": 170
+  },
+  {
+   "title": "River of Blood",
+   "configName": "RIVER_OF_BLOOD",
+   "configID": 383,
+   "varId": -31174,
+   "completeAt": 220
+  },
+  {
+   "title": "Kindred Spirits",
+   "configName": "KINDRED_SPIRITS",
+   "configID": 384,
+   "varId": -31411,
+   "completeAt": 140
+  },
+  {
+   "title": "Gower Quest",
+   "configName": "GOWER",
+   "configID": 385,
+   "varId": -32466,
+   "completeAt": 80,
+   "walkthrough": "gower-quest/gower-quest.lua"
+  },
+  {
+   "title": "Children of Mah",
+   "configName": "FOTG2",
+   "configID": 386,
+   "varId": -34374,
+   "completeAt": 135
+  },
+  {
+   "title": "Impressing the Locals",
+   "configName": "ELR0",
+   "configID": 387,
+   "varId": -33060,
+   "completeAt": 3,
+   "walkthrough": "impressing-the-locals/impressing-the-locals.lua"
+  },
+  {
+   "title": "Sliske's Endgame",
+   "configName": "SLISKES_ENDGAME",
+   "configID": 388,
+   "varId": -34590,
+   "completeAt": 2
+  },
+  {
+   "title": "Back to the Freezer",
+   "configName": "PENG_BTTF",
+   "configID": 389,
+   "varId": -35027,
+   "completeAt": 110
+  },
+  {
+   "title": "Hero's Welcome",
+   "configName": "HEROS_WELCOME",
+   "configID": 377,
+   "varId": -28510,
+   "completeAt": 105
+  },
+  {
+   "title": "Our Man in the North",
+   "configName": "OUR_MAN_IN_THE_NORTH",
+   "configID": 392,
+   "varId": -36135,
+   "completeAt": 100
+  },
+  {
+   "title": "The Jack of Spades",
+   "configName": "OZAN3",
+   "configID": 390,
+   "varId": -36141,
+   "completeAt": 100,
+   "walkthrough": "the-jack-of-spades/the-jack-of-spades.lua"
+  },
+  {
+   "title": "'Phite Club",
+   "configName": "PHITE_CLUB",
+   "configID": 393,
+   "varId": -36149,
+   "completeAt": 100,
+   "walkthrough": "phite-club/phite-club.lua"
+  },
+  {
+   "title": "Evil Dave's Big Day Out",
+   "configName": "DAVE",
+   "configID": 395,
+   "varId": -38800,
+   "completeAt": 200
+  },
+  {
+   "title": "Ghost Stories of Gielinor",
+   "configName": "HALLOWEEN_2017",
+   "configID": 394,
+   "varId": -38594,
+   "completeAt": 2
+  },
+  {
+   "title": "Pieces of Hate",
+   "configName": "PIRATEFINALE",
+   "configID": 397,
+   "varId": -39993,
+   "completeAt": 255
+  },
+  {
+   "title": "You Are It",
+   "configName": "TRAIL",
+   "configID": 398,
+   "varId": -40406,
+   "completeAt": 60,
+   "walkthrough": "you-are-it/you-are-it.lua"
+  },
+  {
+   "title": "The Needle Skips",
+   "configName": "TNS",
+   "configID": 399,
+   "varId": -42538,
+   "completeAt": 100,
+   "walkthrough": "the-needle-skips/the-needle-skips.lua"
+  },
+  {
+   "title": "Violet is Blue",
+   "configName": "XMAS18",
+   "configID": 400,
+   "varId": -5326,
+   "completeAt": 2,
+   "walkthrough": "violet-is-blue/violet-is-blue.lua"
+  },
+  {
+   "title": "Mourning's End Part I",
+   "configName": "MOURNINGS_END",
+   "configID": 289,
+   "varId": 2777,
+   "completeAt": 8
+  },
+  {
+   "title": "Mourning's End Part II",
+   "configName": "MOURNINGS_END_PART_2",
+   "configID": 293,
+   "varId": -10561,
+   "completeAt": 60,
+   "walkthrough": "mournings-end-part-ii/mournings-end-part-ii.lua"
+  },
+  {
+   "title": "Recipe for Disaster: Defeating the Culinaromancer",
+   "configName": "RECIPE_FOR_DISASTER_BOSS",
+   "configID": 307,
+   "varId": -12709,
+   "completeAt": 5
+  },
+  {
+   "title": "The Great Brain Robbery",
+   "configName": "GREAT_BRAIN_ROBBERY",
+   "configID": 317,
+   "varId": 2082,
+   "completeAt": 130
+  },
+  {
+   "title": "Philipe's Big Adventure",
+   "configName": "CARNI_FAKEQUEST",
+   "configID": 354
+  },
+  {
+   "title": "Beneath Cursed Tides",
+   "configName": "BENEATH_CURSED_TIDES",
+   "configID": 381,
+   "varId": -30072,
+   "completeAt": 200
+  },
+  {
+   "title": "The G-Nome Project",
+   "configName": "XMAS_2017",
+   "configID": 396,
+   "varId": -38875,
+   "completeAt": 100
+  },
+  {
+   "title": "Chef's Assistant",
+   "configName": "CHEESECAKE",
+   "configID": 401,
+   "varId": -43338,
+   "completeAt": 60,
+   "walkthrough": "chefs-assistant/chefs-assistant.lua"
+  },
+  {
+   "title": "Curse of the Black Stone",
+   "configName": "ELITEDUNGEONS",
+   "configID": 402,
+   "varId": -43438,
+   "completeAt": 200
+  },
+  {
+   "title": "Bar Crawl (miniquest)",
+   "configName": "BARCRAWL",
+   "configID": 403,
+   "varId": -43793,
+   "completeAt": 2,
+   "walkthrough": "bar-crawl/bar-crawl.lua"
+  },
+  {
+   "title": "Enter the Abyss (miniquest)",
+   "configName": "ABYSS",
+   "configID": 404,
+   "varId": 3149,
+   "completeAt": 4
+  },
+  {
+   "title": "The Curse of Zaros (miniquest)",
+   "configName": "CURSE_OF_ZAROS",
+   "configID": 405,
+   "varId": -35385,
+   "completeAt": 63
+  },
+  {
+   "title": "Lair of Tarn Razorlor (miniquest)",
+   "configName": "LAIR_OF_TARN_RAZORLOR",
+   "configID": 406,
+   "varId": -16283,
+   "completeAt": 3
+  },
+  {
+   "title": "The General's Shadow (miniquest)",
+   "configName": "GENERALS_SHADOW",
+   "configID": 407,
+   "varId": -9684,
+   "completeAt": 30
+  },
+  {
+   "title": "The Hunt for Surok (miniquest)",
+   "configName": "HUNT_FOR_SUROK",
+   "configID": 408,
+   "varId": -15345,
+   "completeAt": 10
+  },
+  {
+   "title": "One Foot in the Grave (miniquest)",
+   "configName": "HANDSAND2",
+   "configID": 409,
+   "varId": -43792,
+   "completeAt": 1020
+  },
+  {
+   "title": "Hopespear's Will (miniquest)",
+   "configName": "HOPESPEARS_WILL",
+   "configID": 410,
+   "varId": -43791,
+   "completeAt": 63
+  },
+  {
+   "title": "Desert Slayer Dungeon (miniquest)",
+   "configName": "SMOKING_KILLS_DUNGEON",
+   "configID": 411,
+   "varId": -43794,
+   "completeAt": 15
+  },
+  {
+   "title": "Purple Cat (miniquest)",
+   "configName": "PURPLE_CAT",
+   "configID": 412,
+   "varId": -45861,
+   "completeAt": 2
+  },
+  {
+   "title": "From Tiny Acorns (miniquest)",
+   "configName": "CAPER_ACORNS",
+   "configID": 413,
+   "varId": -9023,
+   "completeAt": 20
+  },
+  {
+   "title": "Lost Her Marbles (miniquest)",
+   "configName": "CAPER_MARBLES",
+   "configID": 414,
+   "varId": -9023,
+   "completeAt": 30
+  },
+  {
+   "title": "A Guild of Our Own (miniquest)",
+   "configName": "CAPER_OUROWN",
+   "configID": 415,
+   "varId": -9023,
+   "completeAt": 40
+  },
+  {
+   "title": "Three's Company (saga)",
+   "configName": "FREMSAGA_SIGNATURE",
+   "configID": 416,
+   "varId": -45856,
+   "completeAt": 3
+  },
+  {
+   "title": "Vengeance (saga)",
+   "configName": "FREMSAGA_VENGEANCE",
+   "configID": 417,
+   "varId": -45857,
+   "completeAt": 3
+  },
+  {
+   "title": "Thok It To 'Em (saga)",
+   "configName": "FREMSAGA_THOK",
+   "configID": 418,
+   "varId": -45858,
+   "completeAt": 3
+  },
+  {
+   "title": "Nadir (saga)",
+   "configName": "FREMSAGA_BILRACH",
+   "configID": 419,
+   "varId": -45859,
+   "completeAt": 3
+  },
+  {
+   "title": "Thok Your Block Off (saga)",
+   "configName": "FREMSAGA_THOK2",
+   "configID": 420,
+   "varId": -45860,
+   "completeAt": 3
+  },
+  {
+   "title": "Doric's Task I (miniquest)",
+   "configName": "WHATS_MINE_IS_YOURS_DORIC_TASK1",
+   "configID": 421,
+   "varId": -10011,
+   "completeAt": 3
+  },
+  {
+   "title": "Doric's Task II (miniquest)",
+   "configName": "WHATS_MINE_IS_YOURS_DORIC_TASK2",
+   "configID": 422,
+   "varId": -10013,
+   "completeAt": 5
+  },
+  {
+   "title": "Doric's Task III (miniquest)",
+   "configName": "WHATS_MINE_IS_YOURS_DORIC_TASK3",
+   "configID": 423,
+   "varId": -10012,
+   "completeAt": 3
+  },
+  {
+   "title": "Doric's Task IV (miniquest)",
+   "configName": "WHATS_MINE_IS_YOURS_DORIC_TASK4",
+   "configID": 424,
+   "varId": -10015,
+   "completeAt": 3
+  },
+  {
+   "title": "Doric's Task V (miniquest)",
+   "configName": "WHATS_MINE_IS_YOURS_DORIC_TASK5",
+   "configID": 425,
+   "varId": -10017,
+   "completeAt": 2
+  },
+  {
+   "title": "Doric's Task VI (miniquest)",
+   "configName": "WHATS_MINE_IS_YOURS_DORIC_TASK6",
+   "configID": 426,
+   "varId": -10018,
+   "completeAt": 2
+  },
+  {
+   "title": "Doric's Task VII (miniquest)",
+   "configName": "WHATS_MINE_IS_YOURS_DORIC_TASK7",
+   "configID": 427,
+   "varId": -10019,
+   "completeAt": 6
+  },
+  {
+   "title": "Doric's Task VIII (miniquest)",
+   "configName": "WHATS_MINE_IS_YOURS_DORIC_TASK8",
+   "configID": 428,
+   "varId": -10020,
+   "completeAt": 4
+  },
+  {
+   "title": "Boric's Task I (miniquest)",
+   "configName": "WHATS_MINE_IS_YOURS_BORIC_TASK1",
+   "configID": 429,
+   "varId": -10023,
+   "completeAt": 2
+  },
+  {
+   "title": "Boric's Task II (miniquest)",
+   "configName": "WHATS_MINE_IS_YOURS_BORIC_TASK2",
+   "configID": 430,
+   "varId": -10024,
+   "completeAt": 2
+  },
+  {
+   "title": "Boric's Task III (miniquest)",
+   "configName": "WHATS_MINE_IS_YOURS_BORIC_TASK3",
+   "configID": 431,
+   "varId": -10030,
+   "completeAt": 2
+  },
+  {
+   "title": "Wandering Ga'al (miniquest)",
+   "configName": "TZHAAR3_GAAL",
+   "configID": 432,
+   "varId": -18389,
+   "completeAt": 1
+  },
+  {
+   "title": "Koschei's Troubles (miniquest)",
+   "configName": "KHARSHAI",
+   "configID": 433,
+   "varId": -18024,
+   "completeAt": 50
+  },
+  {
+   "title": "Mahjarrat Memories (miniquest)",
+   "configName": "MAHMEM",
+   "configID": 434,
+   "varId": -43795,
+   "completeAt": 7
+  },
+  {
+   "title": "Tales of the God Wars (miniquest)",
+   "configName": "TALES_OF_THE_GOD_WARS",
+   "configID": 435,
+   "varId": -30679,
+   "completeAt": 35
+  },
+  {
+   "title": "Benedict's World Tour (miniquest)",
+   "configName": "BENEDICT_WORLD_TOUR",
+   "configID": 436,
+   "varId": -31144,
+   "completeAt": 10
+  },
+  {
+   "title": "In Memory of the Myreque (miniquest)",
+   "configName": "MYQ7_MEMORIAL",
+   "configID": 437,
+   "varId": -31093,
+   "completeAt": 3
+  },
+  {
+   "title": "The Lost Toys (miniquest)",
+   "configName": "MYQ7_LOST_TOYS",
+   "configID": 438,
+   "varId": -31090,
+   "completeAt": 3
+  },
+  {
+   "title": "Tales of Nomad (miniquest)",
+   "configName": "TALES_OF_NOMAD",
+   "configID": 439,
+   "varId": -33785,
+   "completeAt": 36
+  },
+  {
+   "title": "Flag Fall (miniquest)",
+   "configName": "ELR_FLAG",
+   "configID": 440,
+   "varId": -33157,
+   "completeAt": 8
+  },
+  {
+   "title": "Head of the Family (miniquest)",
+   "configName": "ELR_HEAD",
+   "configID": 441,
+   "varId": -33153,
+   "completeAt": 14
+  },
+  {
+   "title": "Spiritual Enlightenment (miniquest)",
+   "configName": "ELR_SLAYER",
+   "configID": 442,
+   "varId": -33178,
+   "completeAt": 6
+  },
+  {
+   "title": "Jed Hunter (miniquest)",
+   "configName": "ELR_JED",
+   "configID": 443,
+   "varId": -33158,
+   "completeAt": 7
+  },
+  {
+   "title": "Eye for an Eye (miniquest)",
+   "configName": "ELR_CYCLOSIS",
+   "configID": 444,
+   "varId": -33932,
+   "completeAt": 11
+  },
+  {
+   "title": "Harbinger (miniquest)",
+   "configName": "ELR_HARBINGER",
+   "configID": 445,
+   "varId": -33933,
+   "completeAt": 22
+  },
+  {
+   "title": "Tuai Leit's Own (miniquest)",
+   "configName": "ELR_TUAILEIT",
+   "configID": 446,
+   "varId": -33934,
+   "completeAt": 32
+  },
+  {
+   "title": "Ghosts from the Past (miniquest)",
+   "configName": "ELR_EXTURTLES",
+   "configID": 447,
+   "varId": -33935,
+   "completeAt": 10
+  },
+  {
+   "title": "Damage Control (miniquest)",
+   "configName": "ELR_GOSHIMA",
+   "configID": 448,
+   "varId": -33936,
+   "completeAt": 16
+  },
+  {
+   "title": "Final Destination (miniquest)",
+   "configName": "ELR_FINALE",
+   "configID": 449,
+   "varId": -33937,
+   "completeAt": 24
+  },
+  {
+   "title": "Rebuilding Edgeville (miniquest)",
+   "configName": "MAH5_EDGE",
+   "configID": 450,
+   "varId": -40084,
+   "completeAt": 10
+  },
+  {
+   "title": "Guilded Eggstravaganza",
+   "configName": "EASTER2019",
+   "configID": 451,
+   "varId": -43848,
+   "completeAt": 20
+  },
+  {
+   "title": "Raksha, the Shadow Colossus",
+   "configName": "DINO_BOSS",
+   "configID": 467,
+   "varId": -48705,
+   "completeAt": 100,
+   "walkthrough": "raksha-the-shadow-colossus/raksha-the-shadow-colossus.lua"
+  },
+  {
+   "title": "Violet is Blue Too",
+   "configName": "VIB2",
+   "configID": 453,
+   "varId": -36216,
+   "completeAt": 100,
+   "walkthrough": "violet-is-blue-too/violet-is-blue-too.lua"
+  },
+  {
+   "title": "The Vault of Shadows",
+   "configName": "TRINDINE",
+   "configID": 470,
+   "varId": -48872,
+   "completeAt": 3
+  },
+  {
+   "title": "Once Upon a Slime",
+   "configName": "ONCE_UPON_A_SLIME",
+   "configID": 455,
+   "varId": -45847,
+   "completeAt": 75,
+   "walkthrough": "once-upon-a-slime/once-upon-a-slime.lua"
+  },
+  {
+   "title": "Desperate Measures",
+   "configName": "DM",
+   "configID": 465,
+   "varId": -47607,
+   "completeAt": 500
+  },
+  {
+   "title": "Sins of the Father",
+   "configName": "KERAPAC_DND",
+   "configID": 466,
+   "varId": -15818,
+   "completeAt": 10
+  },
+  {
+   "title": "Desperate Times",
+   "configName": "CHAROS",
+   "configID": 460,
+   "varId": -44003,
+   "completeAt": 260
+  },
+  {
+   "title": "Helping Laniakea",
+   "configName": "LANIAKEA_FETCH",
+   "configID": 461,
+   "varId": -44191,
+   "completeAt": 3
+  },
+  {
+   "title": "Father and Son",
+   "configName": "FATHER_SON",
+   "configID": 462,
+   "varId": -44362,
+   "completeAt": 3
+  },
+  {
+   "title": "Foreshadowing",
+   "configName": "OUT1",
+   "configID": 471,
+   "varId": -22151,
+   "completeAt": 70
+  },
+  {
+   "title": "Tortle Combat (miniquest)",
+   "configName": "TORTLE_COMBAT",
+   "configID": 464,
+   "varId": -48923,
+   "completeAt": 100
+  },
+  {
+   "title": "Heartstealer",
+   "configName": "HEARTSTEALER",
+   "configID": 468,
+   "varId": -48947,
+   "completeAt": 90,
+   "walkthrough": "heartstealer/heartstealer.lua"
+  },
+  {
+   "title": "Azzanadra's Quest",
+   "configName": "AZZANADRA",
+   "configID": 469,
+   "varId": -9970,
+   "completeAt": 500
+  },
+  {
+   "title": "Flashback",
+   "configName": "OUT2",
+   "configID": 472,
+   "varId": -18223,
+   "completeAt": 100
+  },
+  {
+   "title": "Battle of the Monolith",
+   "configName": "EGWD_PRERELEASE",
+   "configID": 473,
+   "varId": -49350,
+   "completeAt": 180
+  },
+  {
+   "title": "City of Senntisten",
+   "configName": "QUEST_SENNTISTEN",
+   "configID": 474,
+   "varId": -49451,
+   "completeAt": 85
+  },
+  {
+   "title": "Fortunes",
+   "configName": "OUT3",
+   "configID": 475,
+   "varId": -49593,
+   "completeAt": 45
+  },
+  {
+   "title": "Finale",
+   "configName": "OUT4",
+   "configID": 476,
+   "varId": -38796,
+   "completeAt": 40
+  },
+  {
+   "title": "Once Upon a Time in Gielinor",
+   "configName": "QUEST_OUT0",
+   "configID": 477,
+   "varId": -50590,
+   "completeAt": 2
+  },
+  {
+   "title": "Eye of Het I",
+   "configName": "DUEL_ARENA_REMOVAL_PART1",
+   "configID": 478,
+   "varId": -50884,
+   "completeAt": 50
+  },
+  {
+   "title": "Eye of Het II",
+   "configName": "DUEL_ARENA_REMOVAL_PART2",
+   "configID": 479,
+   "varId": -50885,
+   "completeAt": 60
+  },
+  {
+   "title": "Extinction",
+   "configName": "EGW_FINALE",
+   "configID": 480,
+   "varId": -51137,
+   "completeAt": 520
+  },
+  {
+   "title": "Twilight of the Gods",
+   "configName": "ZAMORAK",
+   "configID": 481,
+   "varId": -51348,
+   "completeAt": 195
+  },
+  {
+   "title": "Aftermath",
+   "configName": "AFTERMATH",
+   "configID": 482,
+   "varId": -51553,
+   "completeAt": 40
+  },
+  {
+   "title": "Daughter of Chaos",
+   "configName": "QUEST_DAUGHTER",
+   "configID": 483,
+   "varId": -51683,
+   "completeAt": 210
+  },
+  {
+   "title": "Civil War I (miniquest)",
+   "configName": "ZAMORAK_CIVIL_WAR_1",
+   "configID": 484,
+   "varId": -52187,
+   "completeAt": 30,
+   "walkthrough": "civil-war-i/civil-war-i.lua"
+  },
+  {
+   "title": "Civil War II (miniquest)",
+   "configName": "ZAMORAK_CIVIL_WAR_2",
+   "configID": 485,
+   "varId": -52188,
+   "completeAt": 30,
+   "walkthrough": "civil-war-ii/civil-war-ii.lua"
+  },
+  {
+   "title": "Civil War III (miniquest)",
+   "configName": "ZAMORAK_CIVIL_WAR_3",
+   "configID": 486,
+   "varId": -52189,
+   "completeAt": 35
+  },
+  {
+   "title": "Succession",
+   "configName": "QUEST_DAUGHTER2",
+   "configID": 487,
+   "varId": -52350,
+   "completeAt": 255
+  },
+  {
+   "title": "Desperate Creatures",
+   "configName": "QUEST_RUNEPASS_3",
+   "configID": 488,
+   "varId": -47713,
+   "completeAt": 6
+  },
+  {
+   "title": "New Foundations",
+   "configName": "QUEST_FORT_INTRO",
+   "configID": 489,
+   "varId": -52593,
+   "completeAt": 65,
+   "walkthrough": "new-foundations/new-foundations.lua"
+  },
+  {
+   "title": "Murder on the Border",
+   "configName": "QUEST_FORT",
+   "configID": 490,
+   "varId": -52690,
+   "completeAt": 195
+  },
+  {
+   "title": "Unwelcome Guests",
+   "configName": "QUEST_FORT_SLAYER",
+   "configID": 491,
+   "varId": -52845,
+   "completeAt": 120
+  },
+  {
+   "title": "Dead and Buried",
+   "configName": "QUEST_FORT_RAPTOR",
+   "configID": 492,
+   "varId": -53036,
+   "completeAt": 100
+  },
+  {
+   "title": "Necromancy!",
+   "configName": "QUEST_NECROMANCY_TUTORIAL",
+   "configID": 493,
+   "varId": -53550,
+   "completeAt": 70,
+   "walkthrough": "necromancy/necromancy.lua"
+  },
+  {
+   "title": "Rune Mythos",
+   "configName": "QUEST_NECROMANCY_ORIGINS",
+   "configID": 494,
+   "varId": -53547,
+   "completeAt": 30
+  },
+  {
+   "title": "Vessel of the Harbinger",
+   "configName": "QUEST_NECROMANCY_HARBINGER",
+   "configID": 495,
+   "varId": -53500,
+   "completeAt": 60
+  },
+  {
+   "title": "The Spirit of War",
+   "configName": "QUEST_NECROMANCY_HERMOD",
+   "configID": 496,
+   "varId": -53504,
+   "completeAt": 40
+  },
+  {
+   "title": "Tomes of the Warlock",
+   "configName": "QUEST_NECROMANCY_WARLOCK",
+   "configID": 497,
+   "varId": -53556,
+   "completeAt": 31
+  },
+  {
+   "title": "Remains of the Necrolord",
+   "configName": "QUEST_NECROMANCY_NECROLORD",
+   "configID": 498,
+   "varId": -53511,
+   "completeAt": 70
+  },
+  {
+   "title": "Alpha vs Omega",
+   "configName": "QUEST_NECROMANCY_FINALE",
+   "configID": 499,
+   "varId": -53498,
+   "completeAt": 30
+  },
+  {
+   "title": "Kili Row",
+   "configName": "NECROMANCY_CITY_SMITH",
+   "configID": 500,
+   "varId": -53497,
+   "completeAt": 35
+  },
+  {
+   "title": "That Old Black Magic",
+   "configName": "NECROMANCY_CITY_BAND",
+   "configID": 501,
+   "varId": -53465,
+   "completeAt": 2
+  },
+  {
+   "title": "Ancient Awakening",
+   "configName": "QUEST_FORT_ZEMO",
+   "configID": 502,
+   "varId": -54563,
+   "completeAt": 50
+  },
+  {
+   "title": "My One and Only Lute",
+   "configName": "NECROMANCY_CITY_BAND_GUITAR",
+   "configID": 503,
+   "varId": -53467,
+   "completeAt": 3
+  },
+  {
+   "title": "Skelly By Everlight",
+   "configName": "NECROMANCY_CITY_BAND_TRUMPET",
+   "configID": 504,
+   "varId": -53469,
+   "completeAt": 3
+  },
+  {
+   "title": "Flesh and Bone",
+   "configName": "NECROMANCY_CITY_BAND_PIANO",
+   "configID": 505,
+   "varId": -53477,
+   "completeAt": 3
+  },
+  {
+   "title": "Hermy and Bass",
+   "configName": "NECROMANCY_CITY_BAND_DRUMS",
+   "configID": 506,
+   "varId": -53470,
+   "completeAt": 3
+  },
+  {
+   "title": "Battle of Forinthry",
+   "configName": "QUEST_FORT_EPILOGUE",
+   "configID": 507,
+   "varId": -54708,
+   "completeAt": 50
+  },
+  {
+   "title": "It's Snow Bother",
+   "configName": "QUEST_XMAS23",
+   "configID": 508,
+   "varId": -54818,
+   "completeAt": 100
+  },
+  {
+   "title": "Housing of Parliament",
+   "configName": "NECROMANCY_CITY_OWLERY",
+   "configID": 509,
+   "varId": -54643,
+   "completeAt": 50,
+   "walkthrough": "housing-of-parliament/housing-of-parliament.lua"
+  },
+  {
+   "title": "Great Egg-spectations",
+   "configName": "QUEST_EASTER24",
+   "configID": 510,
+   "varId": -55286,
+   "completeAt": 45
+  },
+  {
+   "title": "Requiem for a Dragon",
+   "configName": "QUEST_VORKATH",
+   "configID": 511,
+   "varId": -55368,
+   "completeAt": 65
+  },
+  {
+   "title": "Osseous Rex",
+   "configName": "QUEST_OSSEOUS",
+   "configID": 512,
+   "varId": -55492,
+   "completeAt": 30
+  },
+  {
+   "title": "Soul Searching",
+   "configName": "QUEST_REBIRTH_SANCTUM",
+   "configID": 513,
+   "varId": -55819,
+   "completeAt": 65,
+   "walkthrough": "soul-searching/soul-searching.lua"
+  },
+  {
+   "title": "Ode of the Devourer",
+   "configName": "QUEST_AMASCUT",
+   "configID": 514,
+   "varId": -56001,
+   "completeAt": 57
+  },
+  {
+   "title": "Field of Screams",
+   "configName": "QUEST_HALLOWEEN24",
+   "configID": 515,
+   "varId": -56161,
+   "completeAt": 110,
+   "walkthrough": "field-of-screams/field-of-screams.lua"
+  },
+  {
+   "title": "A Christmas Reunion",
+   "configName": "QUEST_XMAS24",
+   "configID": 516,
+   "varId": -56877,
+   "completeAt": 60
+  },
+  {
+   "title": "Beneath Scabaras' Sands",
+   "configName": "QUEST_DESERT_SCABARAS",
+   "configID": 517,
+   "varId": -57038,
+   "completeAt": 114
+  },
+  {
+   "title": "Pharaoh's Folly",
+   "configName": "QUEST_DESERT_LEELA",
+   "configID": 519,
+   "varId": -57819,
+   "completeAt": 110
+  },
+  {
+   "title": "Duck Quest",
+   "configName": "QUEST_DUCK",
+   "configID": 520,
+   "varId": -58013,
+   "completeAt": 115,
+   "walkthrough": "duck-quest/duck-quest.lua"
+  },
+  {
+   "title": "Eclipse of the Heart",
+   "configName": "QUEST_DESERT_FINALE",
+   "configID": 521,
+   "varId": -58247,
+   "completeAt": 138
+  },
+  {
+   "title": "Stellar Born",
+   "configName": "QUEST_STAR",
+   "configID": 522,
+   "varId": -59916,
+   "completeAt": 140
+  },
+  {
+   "title": "Guys and Dolls",
+   "configName": "QUEST_HALLOWEEN25",
+   "configID": 523,
+   "varId": -59994,
+   "completeAt": 65,
+   "walkthrough": "guys-and-dolls/guys-and-dolls.lua"
+  },
+  {
+   "title": "Cold Front",
+   "configName": "QUEST_XMAS25",
+   "configID": 524,
+   "varId": -60344,
+   "completeAt": 100
+  },
+  {
+   "title": "Princess and the Pauper",
+   "configName": "QUEST_PRINCESS",
+   "configID": 525,
+   "varId": -18807,
+   "completeAt": 100
+  },
+  {
+   "title": "Visions of Havenhythe",
+   "configName": "QUEST_WENDLE_CONNECTIONS",
+   "configID": 526,
+   "varId": -60596,
+   "completeAt": 51,
+   "walkthrough": "visions-of-havenhythe/visions-of-havenhythe.lua"
+  },
+  {
+   "title": "Hearts of Sanguine",
+   "configName": "QUEST_WENDLE_SANGUINE",
+   "configID": 527,
+   "varId": -60598,
+   "completeAt": 75,
+   "walkthrough": "hearts-of-sanguine/hearts-of-sanguine.lua"
+  },
+  {
+   "title": "Hermit Permits",
+   "configName": "QUEST_CRAB",
+   "configID": 528,
+   "varId": -60815,
+   "completeAt": 80
+  },
+  {
+   "title": "Wiz Kid",
+   "configName": "QUEST_WIZARD_CHILD",
+   "configID": 529,
+   "varId": -60830,
+   "completeAt": 95
+  },
+  {
+   "title": "Corporate Egg-spionage",
+   "configName": "QUEST_EASTER26",
+   "configID": 530,
+   "varId": -60889,
+   "completeAt": 45
+  },
+  {
+   "title": "Secrets of Amberfell",
+   "configName": "QUEST_WENDLE_SECRETS",
+   "varId": -52652,
+   "completeAt": 170,
+   "walkthrough": "secrets-of-amberfell/secrets-of-amberfell.lua"
+  },
+  {
+   "title": "There's No Place Like Home...",
+   "configName": "QUEST_CONSTRUCTION_TUTORIAL",
+   "varId": -61435,
+   "completeAt": 100,
+   "walkthrough": "theres-no-place-like-home/theres-no-place-like-home.lua"
+  }
+ ],
+ "total": 384,
+ "start": 0,
+ "shown": 384
+}

@@ -8,7 +8,7 @@
 -- windows: Quest Helper's windows open, as saved.
 
 package.path = "./?.lua;" .. package.path
-local LAYOUT = "C:/Users/Techp/Desktop/rs3cache/rs3api/layout/"
+local LAYOUT = debug.getinfo(1, "S").source:match("^@(.*[/\\])") or "./"
 local PRETTYUI = os.getenv("RS3_PRETTYUI") or "C:/ProgramData/Jagex/RuneScape-BETA/dev_plugins/prettyui/"
 local clientMod = dofile(LAYOUT .. "client.lua")
 local fakeGame = require("tests/fake/game")
@@ -73,7 +73,7 @@ c:openInterface(1477, {
 c:openInterface(190, { host = c.statics[1477][content] })
 -- journal rows the clientscript builds; shape from Quest Helper's filter
 local QUESTS = game.id.Component.QUESTLIST_V4__QUESTS & 0xFFFF
-local titles = dofile("C:/Users/Techp/Desktop/rs3cache/data/client/quests/titles.lua")
+local titles = dofile(LAYOUT .. "../../data/client/quests/titles.lua")
 for i, title in ipairs(titles) do
     c:addGameDynamic(c.statics[190][QUESTS], "Text", 0, i - 1, { content = title, y = (i - 1) * 15, h = 15, wp = 1 })
 end

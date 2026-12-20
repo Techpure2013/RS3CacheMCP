@@ -90,6 +90,12 @@ Fetching the docs needs `pip install beautifulsoup4`. The tools need some progra
 `lua-language-server` for `lsp`, `luac` for `lua_check`, `node` for `lua_ast`, and Lua 5.4 for
 `lab_run` (on PATH, or set `RS3_LUA54`). `rs3 doctor` says which you have.
 
+`lab_run model=true` and the plugin simulator (`lua rs3api/layout/plugin_sim.lua <plugin folder>`)
+run against what a real client was measured doing, which no rebuild can make. `simkit/` ships it,
+with the measuring player's name taken out: `python -m rs3api.simkit install` copies it into
+`data/`, and `lab_run` does that by itself the first time. Without a beta cache the simulator
+uses the live one.
+
 ## AI apps
 
 | App | `rs3 setup` name | Where it's added |

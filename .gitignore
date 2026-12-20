@@ -19,6 +19,7 @@
 !/rs3-mcp.py
 !/rs3mcp/
 !/rs3api/
+!/simkit/
 
 # rs3api's personal half: personal.py loads it when it's here
 /rs3api/personal.py

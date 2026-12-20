@@ -232,8 +232,13 @@ def write_shards(name, out_dir=None, source=None):
 def ensure(facts_path=None, build=None):
     """The model and the shards it needs, rebuilt when facts.db or a harvest has changed."""
     facts_path = facts_path or groundtruth.FACTS
+    if not os.path.exists(facts_path) and facts_path == groundtruth.FACTS:
+        # a clone: the shipped, scrubbed copy
+        from . import simkit
+        simkit.install(say=None)
     if not os.path.exists(facts_path):
-        return {"error": "no client facts: run qd groundtruth, then rs3_client_facts import=true"}
+        return {"error": "no client facts: python -m rs3api.simkit install, or run qd groundtruth, "
+                         "then rs3_client_facts import=true"}
     stale = not os.path.exists(MODEL) or os.path.getmtime(MODEL) < os.path.getmtime(facts_path)
     # mtime alone ties, so the build is checked
     if not stale:

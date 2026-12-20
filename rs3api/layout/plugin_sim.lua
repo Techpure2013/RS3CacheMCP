@@ -9,9 +9,21 @@ local c, world, profile
 -- achievement progress by id, from the player profile
 local playerAchievements = {}
 local holders = dofile(HERE .. "holders.lua")
-local STUBS = os.getenv("RS3_STUBS") or "C:/Users/Techp/Desktop/runescape-api-stubs/"
--- beta cache unless RS3_SIM_CACHE=live
-local DATA = HERE .. "../../data/" .. (os.getenv("RS3_SIM_CACHE") == "live" and "" or "beta/")
+-- name csvs when the cache lacks them
+local STUBS = os.getenv("RS3_STUBS") or (HERE .. "../../../runescape-api-stubs/")
+local LIVE = HERE .. "../../data/"
+local SHIPPED = HERE .. "../../rs3mcp/names/"
+local function exists(p)
+    local f = io.open(p, "rb")
+    if f then f:close() end
+    return f ~= nil
+end
+-- beta cache unless RS3_SIM_CACHE=live or no beta
+local DATA = LIVE
+if os.getenv("RS3_SIM_CACHE") ~= "live" and exists(LIVE .. "beta/rs3-cache.db") then DATA = LIVE .. "beta/" end
+if not exists(LIVE .. "client/facts.db") then
+    io.stderr:write("no client data: run python -m rs3api.simkit install\n")
+end
 local TYPINGS = HERE .. "../../data/api-typings/"
 -- recordings to replay; RS3_SIM_REPLAY=off or a path
 local replay = nil
@@ -102,7 +114,8 @@ end
 
 local function idTable(t)
     -- that cache's own names (pan), else the stubs
-    local f = io.open(DATA .. "names/Vars - " .. t .. ".csv", "r") or io.open(STUBS .. "csvs/" .. t .. ".csv", "r")
+    local f = io.open(DATA .. "names/Vars - " .. t .. ".csv", "r") or io.open(SHIPPED .. "Vars - " .. t .. ".csv", "r")
+        or io.open(STUBS .. "csvs/" .. t .. ".csv", "r")
     if f == nil then
         return nil
     end
