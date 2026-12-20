@@ -16,12 +16,14 @@ import os
 import subprocess
 import sys
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent.parent))
 sys.path.insert(0, str(HERE))
+import wikiicons  # noqa: E402
 from limits import LUA  # noqa: E402
 from rs3api import designpage, fonts, stylesheets  # noqa: E402
 from rs3mcp.common import ROOT  # noqa: E402
@@ -80,10 +82,12 @@ class Sim:
         except (OSError, ValueError):
             return self.cache[1]
         with self.lock:
-            if self.cache[0] == f.get("seq"):
+            # redraw when icons land
+            key = (f.get("seq"), ICONS.done if ICONS else 0)
+            if self.cache[0] == key:
                 return self.cache[1]
             out = self.render(f)
-            self.cache = (f.get("seq"), out)
+            self.cache = (key, out)
             return out
 
     def render(self, f):
@@ -126,6 +130,9 @@ def tidy(n):
         if isinstance(p.get("font"), int) and fonts.width(p["font"], text) <= n.get("w", 0):
             p["maxLines"] = 1
     n["kids"] = n.get("kids") or []
+    oid = p.get("associatedObjectID")
+    if ICONS is not None and isinstance(oid, int) and oid > 0:
+        ICONS.want(oid, p.get("associatedObjectQuantity") or 1)
     if n["kind"] == "Line":
         # a line as a 1px fill
         n["kind"], n["h"] = "Rectangle", max(n.get("h") or 0, 1)
@@ -218,8 +225,73 @@ def obj_name(oid):
     return _NAMES[oid]
 
 
+def item_row(oid):
+    """An item's cache row, or {}."""
+    import sqlite3
+    from rs3mcp.common import DB
+    c = sqlite3.connect("file:" + DB + "?mode=ro", uri=True)
+    row = c.execute("select data from config where type = 'items' and id = ?", (oid,)).fetchone()
+    c.close()
+    return json.loads(row[0]) if row and row[0] else {}
+
+
+class Icons:
+    """Item icons off the wiki under wikiicons' rules: one a second, none twice, a 429 stops it."""
+
+    def __init__(self):
+        self.queue, self.tried, self.done = [], set(), 0
+        self.stopped = False
+        self.lock = threading.Condition()
+        threading.Thread(target=self.run, daemon=True).start()
+
+    def want(self, oid, qty):
+        """Make the item drawable, and queue its picture when it is not on disk."""
+        if oid not in designpage.OBJECTS:
+            row = item_row(oid)
+            note = row.get("noteTemplate") is not None and row.get("noteLink") is not None
+            stacks = [s["count"] for s in (row.get("stack%d" % i) for i in range(1, 10)) if s]
+            designpage.OBJECTS[oid] = {"stackable": row.get("stackable"), "note": note,
+                                       "noteOf": row.get("noteLink") if note else None,
+                                       "stacks": stacks, "dir": wikiicons.OUT}
+        obj = designpage.OBJECTS[oid]
+        if obj["note"]:
+            base = obj["noteOf"]
+            file, name = "%d.png" % base, obj_name(base)
+        else:
+            file = wikiicons.icon_file(oid, obj["stacks"], qty)
+            n = wikiicons.picture(obj["stacks"], qty)
+            name = obj_name(oid) if n is None else "%s %d" % (obj_name(oid), n)
+        if not name or file in self.tried or os.path.exists(os.path.join(wikiicons.OUT, file)):
+            return
+        with self.lock:
+            self.tried.add(file)
+            self.queue.append((file, name))
+            self.lock.notify()
+
+    def run(self):
+        os.makedirs(wikiicons.OUT, exist_ok=True)
+        while not self.stopped:
+            with self.lock:
+                while not self.queue:
+                    self.lock.wait()
+                file, name = self.queue.pop(0)
+            path = os.path.join(wikiicons.OUT, file)
+            code = wikiicons.fetch(name, path)
+            if code != "200" and os.path.exists(path):
+                os.remove(path)
+            if code == "429":
+                print("429 from the wiki, icon fetching stopped", flush=True)
+                self.stopped = True
+            elif code == "200":
+                self.done += 1
+            time.sleep(1)
+
+
+ICONS = None
+
+
 def named_object(p, glyphs):
-    """No icon on hand: an empty slot named on hover, not a bare id."""
+    """No icon on hand yet: an empty slot named on hover, not a bare id."""
     cls, body = _OBJECT(p, glyphs)
     if cls == " obj":
         name = obj_name(p["associatedObjectID"]) or "item %d" % p["associatedObjectID"]
@@ -315,6 +387,8 @@ def main(argv):
         title = name
     else:
         ap.error("a plugin dir or --attach")
+    global ICONS
+    ICONS = Icons()
     live.mkdir(parents=True, exist_ok=True)
     (live / "control.json").write_text(json.dumps({"pace": a.pace, "paused": False}), encoding="utf-8")
     sim.start()

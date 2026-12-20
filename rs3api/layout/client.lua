@@ -1069,6 +1069,7 @@ end
 local function dropAll(comp)
     for _, k in ipairs(comp._children) do
         dropPart(k)
+        freeId(k)
         dropAll(k)
     end
 end

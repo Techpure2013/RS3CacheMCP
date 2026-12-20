@@ -848,6 +848,10 @@ do
     })
     for _, q in ipairs(profile.finished) do setVar(q.questVar.varId, q.questVar.endState) end
     for _, q in ipairs(profile.started) do setVar(q.questVar.varId, q.questVar.startState) end
+    -- RS3_SIM_VARS: a real account's vars over it
+    if os.getenv("RS3_SIM_VARS") then
+        for varId, value in pairs(dofile(os.getenv("RS3_SIM_VARS"))) do setVar(varId, value) end
+    end
     for id, v in pairs(profile.achievements) do playerAchievements[id] = v end
     me.displayName = profile.displayName
     -- saved rows seeded, RS3_SIM_SEED
@@ -1137,6 +1141,12 @@ run(seconds)
 fights.lap("first seconds")
 if fights.reach then fights.settled = fights.settle(120) end
 fights.lap("settle")
+-- write the build layer for specdiff
+if os.getenv("RS3_SIM_SPEC") then
+    assert(loadfile(HERE .. "sim/checks/specout.lua"))({ HERE = HERE, c = c, clientMod = clientMod })(
+        os.getenv("RS3_SIM_SPEC"), 96796734)
+    os.exit(0)
+end
 storm()
 fights.lap("event storm")
 for _ = 1, CLICK_ROUNDS do

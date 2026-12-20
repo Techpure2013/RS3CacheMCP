@@ -702,6 +702,21 @@ reads.contentQuantity = function(c)
     if c._props.filterMode == "ui.InputFieldFilterMode.NUMERIC" then return tonumber(c._props.content) or 0 end
     return c._props.contentQuantity
 end
+-- [played] 12-20 dump: white unless set
+reads.rgba = function(c)
+    local p = c._props
+    if type(p.rgba) == "number" then return p.rgba end
+    local v = rawget(p, "colour")
+    if type(v) == "table" then
+        local function ch(x) return math.floor(math.max(0, math.min(1, tonumber(x) or 0)) * 255) end
+        return (ch(rawget(v, "x")) << 24) | (ch(rawget(v, "y")) << 16) | (ch(rawget(v, "z")) << 8) | ch(rawget(v, "w"))
+    end
+    return 0xFFFFFFFF
+end
+-- [played] 12-20 dump: unset text reads TOPLEFT
+reads.alignHorizontal = function(c) return c._props.alignHorizontal or (c._kind == "Text" and "ui.AlignMode.TOPLEFT" or nil) end
+reads.alignVertical = function(c) return c._props.alignVertical or (c._kind == "Text" and "ui.AlignMode.TOPLEFT" or nil) end
+
 -- a button's or check's label is its text
 reads.label = function(c)
     if c._kind == "Button" or c._kind == "Check" then return c._props.text.content end
@@ -798,6 +813,8 @@ compMeta = {
         elseif TYPES[c._kind] ~= nil and controlWrite(c, k, v) then
             return
         else
+            -- one colour, two views
+            if k == "colour" then c._props.rgba = nil elseif k == "rgba" then c._props.colour = nil end
             c._props[k] = v
         end
     end,
