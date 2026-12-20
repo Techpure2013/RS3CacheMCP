@@ -821,27 +821,27 @@ def error_cards(r):
 
 def leak_card(r, path, rows, measured, reached):
     src, pg = r.src, r.pg
-    rows.sort(key=lambda x: (x["line"], x["kind"]))
-    kinds = sorted({x["kind"] for x in rows})
-    cells = "".join('<tr><td class="n">%d</td><td><code>%s</code></td><td>%s</td><td class="n">%s</td><td>%s</td></tr>' % (
-        x["line"], esc(x["hook"]), esc(x["kind"]), num(x["n"]), pg.code_cell(x["path"], x["line"])) for x in rows)
+    by_kind = collections.defaultdict(list)
+    for x in sorted(rows, key=lambda x: -x["n"]):
+        by_kind[x["kind"]].append(x)
+    kinds = sorted(by_kind, key=lambda k: -sum(x["n"] for x in by_kind[k]))
+    one_line = len({x["line"] for x in rows}) == 1
+    # one row a component kind
+    cells = "".join('<tr><td>%s</td><td class="n">%s</td><td>%s</td></tr>' % (
+        esc(k), num(sum(x["n"] for x in by_kind[k])), esc(", ".join(
+            "%s %s%s" % (x["hook"], num(x["n"]), "" if one_line else " (line %d)" % x["line"]) for x in by_kind[k])))
+        for k in kinds)
     top = max(rows, key=lambda x: x["n"])
     start = src.statement_start(path, top["line"])
-    body = ('<div class="label">The biggest one: subscribed here</div>%s%s'
-            '<div class="label">Every hook this file leaves behind</div>'
-            '<table><thead><tr><th class="n">Handler at</th><th>Hook</th><th>On</th><th class="n">Held at once</th>'
-            '<th>Code</th></tr></thead><tbody>%s</tbody></table>') % (
-                pg.where(path, start), pg.block(path, start - 1, max(start + 4, top["line"]), mark={start}, head=12, tail=2),
-                cells)
+    body = ('%s%s<table><thead><tr><th>Component</th><th class="n">Held</th><th>Hooks, most held first%s</th></tr>'
+            '</thead><tbody>%s</tbody></table>') % (
+                pg.where(path, start), pg.block(path, start - 1, max(start + 3, top["line"]), mark={start}, head=6, tail=1),
+                "" if not one_line else ", all subscribed at line %d" % top["line"], cells)
     held = sum(x["n"] for x in rows)
-    reach = ("; together they reach about %s KB" % num(round(reached(rows) / 1024))) if measured else ""
-    facts = ("When these %s components are destroyed, as when a window closes or a list redraws, the client keeps "
-             "each hook's callback and everything it refers to until %s unloads. Most held at once: %s callbacks "
-             "from this file%s. Unsubscribing each hook before Destroy, or a callback that lets go of what it "
-             "refers to when its part is redrawn, frees that.") % (
-        esc(", ".join(kinds)), esc(src.name(rows[0]["plugin"])), num(held), reach)
-    leak_title = "%s keeps %s callbacks on destroyed components%s" % (
-        src.rel(path, r.main_name), num(held), (", about %s KB" % num(round(reached(rows) / 1024))) if measured else "")
+    reach = (" They reach about %s KB, shared data counted once for each callback." % num(round(reached(rows) / 1024))
+             ) if measured else ""
+    facts = ("On %s.%s" % (esc(", ".join(kinds)), reach))
+    leak_title = "%s keeps up to %s callbacks on destroyed components" % (src.rel(path, r.main_name), num(held))
     r.need(path, "leak")
     r.found["leak"].append(pg.card("leak", leak_title, facts, body))
 
