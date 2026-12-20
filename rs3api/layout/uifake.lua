@@ -620,7 +620,17 @@ local reads = {
         local p = c._parent and c._parent._props and Comp.box(c._parent) or { x = 0, y = 0 }
         return { x = b.x - p.x, y = b.y - p.y }
     end,
-    parent = function(c) return c._parent end,
+    -- [docs] nil above the top
+    parent = function(c)
+        if c._parent == fake.area then return nil end
+        return c._parent
+    end,
+    -- [docs] nearest static above, else nil
+    parentStatic = function(c)
+        local p = c._parent
+        while p ~= nil and not (p._props and p._props.categoryID == -1) do p = p._parent end
+        return p
+    end,
     position = function(c)
         local p = c._pos
         return { x = p.x, y = p.y, xParentPc = p.xp, yParentPc = p.yp, xSelfPc = p.xs, ySelfPc = p.ys }
