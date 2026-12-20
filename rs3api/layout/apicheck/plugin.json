@@ -1,0 +1,14 @@
+{
+  "name": "API Check 2",
+  "version": "0.30.0",
+  "requiredPermissions": [],
+  "optionalPermissions": [
+    "httpAccess",
+    "chatAccess",
+    "trackingAccess"
+  ],
+  "urls": {
+    "harvest": "http://127.0.0.1:8777",
+    "closed": "http://127.0.0.1:9"
+  }
+}
