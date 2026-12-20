@@ -42,7 +42,7 @@ class Source:
 
     def __init__(self, plugins):
         self.plugins = {name: os.path.normpath(d) for name, d in plugins.items()}
-        self.text, self.funcs = {}, {}
+        self.text, self.funcs, self.files = {}, {}, {}
         # each plugin's own name, from its manifest
         self.names = {}
         for name, d in self.plugins.items():
@@ -72,6 +72,33 @@ class Source:
             return path
         r = os.path.relpath(os.path.normpath(path), self.plugins[who]).replace("\\", "/")
         return r if who == main else "%s: %s" % (self.name(who), r)
+
+    def brief(self, msg, main):
+        """An error as file:line: why, the file as the plugin names it, no call or traceback."""
+        first = (msg or "").split("\n", 1)[0].strip()
+        first = re.sub(r"^forced call [^:]+: ", "", first)
+        m = re.match(r"^(\S*?\.lua):(\d+): (.*)$", first)
+        if not m:
+            return first
+        # chunk name, cut short by Lua
+        tail = m.group(1).replace("\\", "/").lstrip(".")
+        best = None
+        for name, d in self.plugins.items():
+            for rel in self._files(d):
+                if (rel.endswith(tail.lstrip("/")) or tail.endswith("/" + rel)) and (best is None or len(rel) > len(best[1])):
+                    best = (name, rel)
+        if best is None:
+            # raised by the sim, not the plugin
+            return m.group(3)
+        where = best[1] if best[0] == main else "%s: %s" % (self.name(best[0]), best[1])
+        return "%s:%s: %s" % (where, m.group(2), m.group(3))
+
+    def _files(self, d):
+        """A plugin's .lua files, relative to it."""
+        if d not in self.files:
+            self.files[d] = [os.path.relpath(os.path.join(b, f), d).replace("\\", "/")
+                             for b, _, fs in os.walk(d) for f in fs if f.endswith(".lua")]
+        return self.files[d]
 
     def lines(self, path):
         if path not in self.text:
@@ -590,7 +617,7 @@ def fault_section(faults, pg, src, main_name):
         if not blocks:
             code = '<p class="small">No line ran only while it failed: the plugin went down its normal path.</p>'
         msgs = f.get("messages") or {}
-        errs = "".join("<li><code>%s</code> &middot; %d times</li>" % (esc(m[:160]), n)
+        errs = "".join("<li><code>%s</code> &middot; %d times</li>" % (esc(src.brief(m, main_name)), n)
                        for m, n in sorted(msgs.items(), key=lambda kv: -kv[1])[:5])
         errs = ('<div class="label">Errors it raised</div><ul class="held">%s</ul>' % errs) if errs else ""
         facts = "%s. %s ran only while it failed. Failure's shape: %s." % (
@@ -629,7 +656,8 @@ def forced_section(forced, pg, src, main_name):
             first = errs[0]
             body = pg.where(path, line) + pg.block(path, line - 2, max(line + 6, max(s.get("lines") or [line])),
                                                     mark={line}, head=20, tail=4)
-            body += '<div class="label">The error that followed</div><p><code>%s</code></p>' % esc(first[:300])
+            body += '<div class="label">The error that followed</div><p><code>%s</code></p>' % esc(
+                src.brief(first, main_name))
             cards.append(pg.card_html("fail", "The plugin failed after its own error handler failed",
                                       "%d error%s within two seconds of the forced failure at <code>%s:%d</code>." % (
                                           len(errs), "" if len(errs) == 1 else "s", esc(src.rel(path, main_name)), line),
@@ -679,7 +707,8 @@ def forcing_section(ft, play, pg, src, main_name, plugin_dir):
         errs = c.get("errors") or []
         if errs:
             body = pg.where(path, line) + pg.block(path, line - 2, line + 8, mark={line}, head=14, tail=2)
-            body += '<div class="label">The error that followed</div><p><code>%s</code></p>' % esc(errs[0][:300])
+            body += '<div class="label">The error that followed</div><p><code>%s</code></p>' % esc(
+                src.brief(errs[0], main_name))
             cards.append(pg.card_html("fail", "Forced: the code under this condition raised an error",
                                       "Set %s so <code>%s</code> went the other way." % (esc(what), esc(c.get("text") or "")),
                                       body))
@@ -688,12 +717,14 @@ def forcing_section(ft, play, pg, src, main_name, plugin_dir):
             "Error after" if errs else "Ran"))
     for c in calls:
         path, line = c["source"].lstrip("@"), c["line"]
-        if not c.get("found"):
+        if not c.get("found") and c.get("maker"):
+            result, cls = ("Made only while the function at line %d runs; that one was called" % c["maker"]), "skip"
+        elif not c.get("found"):
             result, cls = "Not found among the plugin's tables", "skip"
         elif c.get("error"):
-            result, cls = c["error"][:160], "bad"
+            result, cls = src.brief(c["error"], main_name), "bad"
             body = pg.where(path, line) + pg.block(path, line, line + 12, mark={line}, head=14, tail=2)
-            body += '<div class="label">The error</div><p><code>%s</code></p>' % esc(c["error"][:300])
+            body += '<div class="label">The error</div><p><code>%s</code></p>' % esc(result)
             cards.append(pg.card_html("fail", "Forced: a function nothing calls raised an error when called",
                                       "<code>%s</code> called with arguments guessed from its parameter names." % esc(c["name"]),
                                       body))
@@ -783,7 +814,8 @@ def error_cards(r):
     for (msg, top), g in groups.items():
         body = r.pg.where(*top) + r.pg.code(*top) + r.pg.chain(g["frames"])
         r.need(top[0], "error")
-        r.found["err"].append(r.pg.card("err", msg or "error", "%d times, in <code>%s</code>" % (g["n"], esc(g["call"])), body))
+        r.found["err"].append(r.pg.card("err", r.src.brief(msg, r.main_name) or "error",
+                                        "%d times, in <code>%s</code>" % (g["n"], esc(g["call"])), body))
     return sum(g["n"] for g in groups.values())
 
 

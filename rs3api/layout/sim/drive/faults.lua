@@ -190,35 +190,41 @@ fights.forceCalls = function(targets)
     local want = {}
     for _, t in ipairs(targets) do want[t.source .. ":" .. t.line] = t end
     local found, seen, queue, visits = {}, {}, {}, 0
+    -- every function met: source, first and last line
+    local met = {}
     local function push(v)
         if (type(v) == "table" or type(v) == "function") and not seen[v] and not clientMod.USERDATA[v] then
             seen[v] = true
             queue[#queue + 1] = v
         end
     end
+    local function walk()
+        while #queue > 0 and visits < 300000 do
+            local v = table.remove(queue)
+            visits = visits + 1
+            if type(v) == "function" then
+                local info = debug.getinfo(v, "S")
+                local key = info.source .. ":" .. info.linedefined
+                if want[key] and not found[key] then found[key] = v end
+                met[#met + 1] = { fn = v, source = info.source, first = info.linedefined, last = info.lastlinedefined }
+                for i = 1, 255 do
+                    local n, up = debug.getupvalue(v, i)
+                    if n == nil then break end
+                    push(up)
+                end
+            else
+                for k, x in next, v do
+                    push(k)
+                    push(x)
+                end
+            end
+        end
+    end
     for _, sim in ipairs({ c, c.G, game, store, world, handlers }) do if sim then seen[sim] = true end end
     push(p.env)
     push(rawget(p.env, "__PACKAGES_LOADED"))
     for _, list in pairs(handlers) do for _, fn in pairs(list) do push(fn) end end
-    while #queue > 0 and visits < 300000 do
-        local v = table.remove(queue)
-        visits = visits + 1
-        if type(v) == "function" then
-            local info = debug.getinfo(v, "S")
-            local key = info.source .. ":" .. info.linedefined
-            if want[key] and not found[key] then found[key] = v end
-            for i = 1, 255 do
-                local n, up = debug.getupvalue(v, i)
-                if n == nil then break end
-                push(up)
-            end
-        else
-            for k, x in next, v do
-                push(k)
-                push(x)
-            end
-        end
-    end
+    walk()
     local NUM = { "tick", "now", "count", "amount", "size", "width", "height", "level", "value", "index", "delta",
         "ms", "secs", "time", "epoch", "kills", "limit", "max", "min", "x", "y", "w", "h", "n", "i", "id", "at" }
     local STR = { "name", "text", "msg", "message", "key", "title", "label", "source", "kind", "mode", "query", "str" }
@@ -232,11 +238,47 @@ fights.forceCalls = function(targets)
         for _, w in ipairs(NUM) do if low == w or low:match(w .. "$") or low:match("id$") then return 100 end end
         return clientMod.PROBE
     end
+    -- made inside another function: call that one
+    local via, called = {}, {}
+    local function enclosing(t)
+        local best
+        for _, m in ipairs(met) do
+            if m.source == t.source and m.first < t.line and t.line <= m.last and (best == nil or m.first > best.first) then
+                best = m
+            end
+        end
+        return best
+    end
+    for _ = 1, 3 do
+        local any = false
+        for key, t in pairs(want) do
+            local outer = not found[key] and enclosing(t)
+            if outer then
+                via[key] = outer
+                if not called[outer.fn] then
+                    called[outer.fn] = true
+                    local info, args = debug.getinfo(outer.fn, "u"), {}
+                    for i = 1, info.nparams do args[i] = guess(debug.getlocal(outer.fn, i) or "arg") end
+                    clientMod.FORCED_CALL = true
+                    local got = table.pack(c:_enter(p, "forced call " .. t.name .. "'s maker", outer.fn,
+                        table.unpack(args, 1, info.nparams)))
+                    clientMod.FORCED_CALL = nil
+                    for i = 1, got.n do push(got[i]) end
+                    step(1)
+                    any = true
+                end
+            end
+        end
+        if not any then break end
+        walk()
+    end
     local results = {}
     for key, t in pairs(want) do
         local fn = found[key]
         if fn == nil then
-            results[#results + 1] = { name = t.name, source = t.source, line = t.line, found = false }
+            local outer = via[key]
+            results[#results + 1] = { name = t.name, source = t.source, line = t.line, found = false,
+                maker = outer and outer.first or nil }
         else
             local info, args = debug.getinfo(fn, "u"), {}
             for i = 1, info.nparams do args[i] = guess(debug.getlocal(fn, i) or "arg") end
