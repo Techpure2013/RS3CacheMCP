@@ -632,7 +632,8 @@ def fault_section(faults, pg, src, main_name):
     intro = ("Each failure the game can produce was switched on for 20 seconds of play and then off again. The checks "
              "say whether the plugin held up; the code is what it ran only while the failure was on, its error path.")
     if unused:
-        intro += " Failures in calls the plugin never makes are left out: %s." % esc(", ".join(n.lower() for n in unused))
+        intro += (" Left out, as the plugin made no call they break while they were on: %s."
+                  % esc(", ".join(n.lower() for n in unused)))
     return '<h2 class="page">When things fail</h2><p class="small">%s</p>%s' % (intro, "".join(cards))
 
 
