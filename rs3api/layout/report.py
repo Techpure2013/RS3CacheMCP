@@ -552,8 +552,12 @@ def fault_section(faults, pg, src, main_name):
     """Each failure: the checks, then the code the plugin ran only while it failed."""
     if not faults:
         return ""
-    cards = []
+    cards, unused = [], []
     for f in faults:
+        # a failure in what it never calls
+        if not f.get("exercised", True):
+            unused.append(f.get("name", "failure"))
+            continue
         # checks: [name, ok or "skip", evidence]
         checks = [[c.get("1"), c.get("2"), c.get("3")] if isinstance(c, dict) else c for c in f.get("checks") or []]
         checks = [[c[0], None if c[1] == "skip" else c[1], c[2]] for c in checks]
@@ -596,8 +600,12 @@ def fault_section(faults, pg, src, main_name):
         title = esc(f.get("name", "failure")[:1].upper() + f.get("name", "")[1:])
         body = table + errs + '<div class="label">What the plugin ran while it failed</div>' + code
         cards.append(pg.card_html("cold" if not exercised else ("fail" if failed else "held"), title, facts, body))
+    if not cards:
+        return ""
     intro = ("Each failure the game can produce was switched on for 20 seconds of play and then off again. The checks "
              "say whether the plugin held up; the code is what it ran only while the failure was on, its error path.")
+    if unused:
+        intro += " Failures in calls the plugin never makes are left out: %s." % esc(", ".join(n.lower() for n in unused))
     return '<h2 class="page">When things fail</h2><p class="small">%s</p>%s' % (intro, "".join(cards))
 
 
