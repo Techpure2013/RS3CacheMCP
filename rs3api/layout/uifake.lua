@@ -311,6 +311,8 @@ local function unlink(c)
     if p == nil then
         return nil
     end
+    -- a parent cut down by luaKB
+    if p._children == nil then return p end
     for i, k in ipairs(p._children) do
         if k == c then
             table.remove(p._children, i)

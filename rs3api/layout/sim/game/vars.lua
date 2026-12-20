@@ -184,7 +184,9 @@ local function varApi(domain, data)
             if row.isVarBit then
                 return ((varValues[domain][row.baseId] or 0) & row.varBitMask) >> row.shift
             end
-            return typedValue(types[row.id], varValues[domain][row.id] or 0)
+            -- [inferred] an unset coord is -1
+            local unset = types[row.id] == "COORDGRID" and -1 or 0
+            return typedValue(types[row.id], varValues[domain][row.id] or unset)
         elseif k == "valueType" then
             return game.ValueType[types[row.id] or "INTEGER"]
         elseif k == "baseVar" then

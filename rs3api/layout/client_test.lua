@@ -552,6 +552,25 @@ do
     check("id free again after Destroy", ok, tostring(err))
 end
 
+-- ids left out: api-check run 2, 12-17
+do
+    local c = newClient()
+    local host = c.ui.Interfaces:GetComponent(96796734)
+    local a, b, d = c.ui.Layer.new(host), c.ui.Layer.new(host), c.ui.Layer.new(host)
+    local had = b.dynamicID
+    b:Destroy()
+    b = c.ui.Layer.new(host)
+    check("three made get 0, 1, 2", a.dynamicID == 0 and had == 1 and d.dynamicID == 2,
+        ("%d %d %d"):format(a.dynamicID, had, d.dynamicID))
+    check("a freed id is taken again", b.dynamicID == 1, tostring(b.dynamicID))
+    local child = c.ui.Layer.new(a)
+    check("a child of 0 gets 3", child.dynamicID == 3, tostring(child.dynamicID))
+    local boxed = c.ui.Layer.new(host, 7, 4)
+    local inner = c.ui.Layer.new(boxed)
+    check("a child takes its parent's category", inner.categoryID == 7 and inner.dynamicID == 5,
+        ("%d:%d"):format(inner.categoryID, inner.dynamicID))
+end
+
 -- the loading marker inside a module (gc-probe 0.5.0)
 do
     local c = newClient()

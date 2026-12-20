@@ -946,10 +946,17 @@ local eventsFired, eventErrors = {}, {}
 -- per-plugin layer [docs], DeleteAll [inferred]
 local HOSTED = { SettingsLayerReady = true, ContentLayerReady = true }
 local hostLayers = {}
+-- drop host layers a plugin destroyed
+local function pruneHosts()
+    for key, layer in pairs(hostLayers) do
+        if rawget(clientMod.fake.unwrap(layer), "_destroyed") then hostLayers[key] = nil end
+    end
+end
 local function hostLayer(owner, ev)
     local key = (owner and owner.name or "?") .. " " .. ev
+    pruneHosts()
     local layer = hostLayers[key]
-    if layer == nil or rawget(layer, "_destroyed") then
+    if layer == nil then
         layer = c.ui.Layer.new(c.ui.Interfaces:GetComponent(96796734))
         -- panel size [inferred], unmeasured
         layer:SetPos(1600, 600)
@@ -1059,8 +1066,10 @@ local function clickRound()
     local panel = #clickRounds % 2 == 1 and handlers.SettingsLayerReady and next(handlers.SettingsLayerReady)
         and "SettingsLayerReady" or "ContentLayerReady"
     if handlers[panel] and next(handlers[panel]) then
+        pruneHosts()
         for _, layer in pairs(hostLayers) do layer._props.hidden = true end
         fireHosted(panel, EVENTS[panel], 1)
+        pruneHosts()
         for key, layer in pairs(hostLayers) do
             if key:sub(-#panel) == panel then layer._props.hidden = false end
         end

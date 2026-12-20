@@ -896,6 +896,48 @@ local function countPart(c, plugin)
     end
 end
 
+-- ids taken under a static, by category
+local function idsOf(host, category)
+    local byHost = current.ids[host]
+    if byHost == nil then
+        byHost = {}
+        current.ids[host] = byHost
+    end
+    local taken = byHost[category]
+    if taken == nil then
+        taken = {}
+        byHost[category] = taken
+    end
+    return taken
+end
+
+local function takeId(c)
+    local p = c._props
+    if p.categoryID < 0 then return end
+    local host = staticOf(c._parent or c)
+    idsOf(host, p.categoryID)[p.dynamicID] = c
+    rawset(c, "_idHost", host)
+end
+
+local function freeId(c)
+    local host = rawget(c, "_idHost")
+    if not host then return end
+    local taken = idsOf(host, c._props.categoryID)
+    if taken[c._props.dynamicID] == c then taken[c._props.dynamicID] = nil end
+    rawset(c, "_idHost", false)
+end
+
+-- [played] lowest free id past the parent's
+local function freeIdAfter(parent, category)
+    local pp = parent._props
+    local start = (pp.categoryID or -1) >= 0 and (pp.dynamicID or -1) + 1 or 0
+    local taken = idsOf(staticOf(parent), category)
+    local limit = category == 0 and client.MAX_PARTS - 1 or 255
+    for id = start, limit do
+        if taken[id] == nil then return id end
+    end
+end
+
 local function dropPart(c)
     local host = rawget(c, "_host")
     local parts = host and current.parts[host]
@@ -913,6 +955,7 @@ local function destroy(comp)
     end
     base.Destroy(comp)
     dropPart(comp)
+    freeId(comp)
     current.dead[comp] = true
     for _, k in ipairs({ table.unpack(comp._children) }) do
         destroy(k)
@@ -1096,8 +1139,12 @@ local function made(kind, parent, category, dynamic)
     local p = parent and parent._props or {}
     c._props.interfaceID = p.interfaceID or -1
     c._props.staticID = p.staticID or -1
-    c._props.categoryID = category or 0
-    c._props.dynamicID = dynamic or (#(parent and parent._children or {}) - 1)
+    -- [played] a child takes its parent's category
+    local pc = parent and parent._props.categoryID
+    c._props.categoryID = category or (pc and pc >= 0 and pc) or 0
+    c._props.dynamicID = dynamic or (parent and freeIdAfter(parent, c._props.categoryID))
+        or (#(parent and parent._children or {}) - 1)
+    takeId(c)
     c._creator = current:_caller(3) or false
     if c._props.categoryID == 0 then
         countPart(c, c._creator)
@@ -1203,6 +1250,7 @@ function client:addGameDynamic(parent, kind, category, dynamic, props)
     local c = fake.new(kind, parent)
     c._props.interfaceID, c._props.staticID = parent._props.interfaceID, parent._props.staticID
     c._props.categoryID, c._props.dynamicID = category, dynamic
+    takeId(c)
     c._props.content = props.content
     c._props.hidden = props.hidden == true
     c:SetPos(props.x or 0, props.y or 0)
@@ -1675,6 +1723,7 @@ function client.new(opts)
         statics = {},
         -- category 0 parts by static
         parts = setmetatable({}, { __mode = "k" }),
+        ids = setmetatable({}, { __mode = "k" }),
         ifaces = {},
         unknowns = {},
         errors = {},
