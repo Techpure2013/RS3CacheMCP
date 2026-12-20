@@ -96,6 +96,22 @@ with the measuring player's name taken out: `python -m rs3api.simkit install` co
 `data/`, and `lab_run` does that by itself the first time. Without a beta cache the simulator
 uses the live one.
 
+### Reviewing Quest_Helper pull requests
+
+`python questreview/gate.py 676` merges pull request 676 onto main in a scratch worktree under
+`data/qhreview` and writes one report, `pr676.txt`, beside it. The report covers:
+
+- the tests, with each failure and its first line
+- CI's own stylua check, and lua-language-server, on only the lines the PR added
+- `review.lua`'s leads: misspellings, fragment dialog options, var reads during setup and the like
+- `check.py`'s leads against the cache: stage keys against the quest var's start and end, skills,
+  npc multis and parents, locs under `LocStep:new` or `:parent`, combat levels, and npc tiles
+  against a spawn list. The wiki's items and kills print beside the class's own list.
+
+It needs `git`, `sh`, `stylua`, `lua-language-server` and Lua 5.4. A lead is something to look
+at, not a failure. `fake_params.py` and `npc_spawns.py` build the data files the tests' fake
+client reads.
+
 ## AI apps
 
 | App | `rs3 setup` name | Where it's added |
@@ -145,7 +161,10 @@ running `rs3 setup`, setup copies them into your app's config.
 | `RS3_MONITOR` | `off` turns the scrying pool off |
 | `RS3_MONITOR_PORT` | the scrying pool's port. The default is 7331 |
 | `RS3_PLUGINS` | where your installed plugins are, if not in `~\RS3Plugins` |
-| `RS3_LUA54` | the Lua 5.4 interpreter for `lab_run`, if it's not on PATH |
+| `RS3_LUA54` | the Lua 5.4 interpreter for `lab_run` and the review gate, if it's not on PATH |
+| `QUEST_HELPER` | the Quest_Helper checkout the review gate works from, if not beside rs3cache |
+| `QHREVIEW_DIR` | where the review gate puts its worktrees and reports, instead of `data/qhreview` |
+| `QHREVIEW_SPAWNS` | an npc spawn list for the gate's tile check, when the checkout has none |
 
 ## For developers
 
