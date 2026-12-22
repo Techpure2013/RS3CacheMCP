@@ -92,9 +92,9 @@ that every spec reads the real cache.
 
 ## Status
 
-All 39 types read every config, including all 104,285 interface components.
+All 39 types read every config, including all 104,857 interface components.
 
-One kind of component, kind 16, only has 8 examples in the cache, and its long form only 3. Its field
+One kind of component, kind 16, only has 9 examples in the cache, and its long form only 2. Its field
 names are guesses, so don't rely on them.
 
 [The database](database.md) lists each type with how many rows and opcodes it has.

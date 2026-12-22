@@ -292,7 +292,7 @@ def test_opcode_specs():
     # the specs against the game's own cache
     from rs3mcp import cachefile
     # every record decodes, live and beta, but for the gaps KNOWN_UNDECODED in rebuild-cache.py allows
-    known = {"interfaces": 1}
+    known = {}
     if os.path.exists(os.path.join(cachefile.GAME, "js5-22.jcache")):
         for name in sorted(f[:-4] for f in os.listdir(ops.SPECS) if f.endswith(".ops")):
             unused = None
@@ -314,6 +314,13 @@ def test_opcode_specs():
         orphans = [cid for cid, p in sized
                    if p != 0xFFFF and comps.get(cid >> 16 << 16 | p, {}).get("kind", -1) & 0x7F != 0]
         check("ops: a component sized in mode 4 hangs off a layer", (bool(sized), orphans[:4]), (True, []))
+
+        # read at 125 bytes, an input block still ended on the last byte, with a junk tail
+        inputs = [c for c in comps.values() if c["kind"] & 0x7F == 13]
+        check("ops: a text input carries its length limit and its placeholder",
+              (12 in {c["input"]["maxLength"] for c in inputs}, "Search..." in {c["input"]["label"]["text"] for c in inputs}),
+              (True, True))
+        check("ops: and the fields after its block line up", {c["unkPrePre3"] for c in inputs}, {0})
 
         # the solver finds an untold value shape
         npcs = ops.load("npcs")
