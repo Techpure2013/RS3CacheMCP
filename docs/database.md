@@ -19,7 +19,7 @@ On this page
   - [varbit](#varbit)
 - [Config types](#config-types)
 
-Every table in the database, `data/rs3-cache.db`. It's a normal SQLite file, built on 2026-12-22 05:54.
+Every table in the database, `data/rs3-cache.db`. It's a normal SQLite file, built on 2026-12-22 16:40.
 
 This page is written from the database itself by `rs3 docs`, which runs after every rebuild, so the numbers are always current.
 
@@ -29,7 +29,7 @@ To ask the database something, use `rs3 query` with a SELECT. `rs3 schema` shows
 
 ### config
 
-873,042 rows.
+873,049 rows.
 
 | Column | Type | Key |
 |---|---|---|
@@ -130,7 +130,7 @@ Indexed: `ix_model_use`
 
 ### param_use
 
-788,557 rows.
+795,196 rows.
 
 | Column | Type | Key |
 |---|---|---|
@@ -167,7 +167,7 @@ Indexed: `ix_sprite_name_n`
 
 ### sprite_use
 
-39,276 rows.
+39,619 rows.
 
 | Column | Type | Key |
 |---|---|---|
@@ -205,7 +205,7 @@ Indexed: `ix_varbit_name`, `ix_varbit_base`
 | Font | 225 | 225 | | |
 | Inv | 947 | 947 | | |
 | Music | 2,650 | 2,650 | | |
-| Quest | 531 | 531 | | |
+| Quest | 538 | 531 | `specs/Quest.ops` | 16 |
 | StyleSheet | 318 | 318 | | |
 | VarClient | 7,886 | 7,681 | | |
 | VarPlayer | 65,490 | 62,363 | | |
