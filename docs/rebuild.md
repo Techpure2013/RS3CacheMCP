@@ -38,8 +38,9 @@ on, and `python -m rs3mcp.changed` lists what moved since the last build.
 
 Every build writes the checksum of every file it was built from to `data/rs3-cache-built.json`. The
 next build compares against it and only reads the configs in files that moved. Everything else is
-copied from the current database, which holds it exactly as it was read last time. Clientscripts
-and sprites are left alone unless theirs moved, and only the sprites that moved are redrawn.
+copied from the current database, which holds it exactly as it was read last time. A config type
+with a new spec is read too. Clientscripts and sprites are left alone unless theirs moved, and only
+the sprites that moved are redrawn.
 
 The database file itself is still written out whole, which takes under a minute. The first build,
 or one with `--force`, reads everything.

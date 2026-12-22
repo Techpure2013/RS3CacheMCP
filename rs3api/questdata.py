@@ -2,10 +2,9 @@
 
     python rs3api/questdata.py [-o rs3mcp/quests.json]
 
-The cache holds a Quest row's id and name and nothing else: every title, var and threshold comes
-from a running client. This folds the two harvests in RS3_API_INFO into one compact file so the
-shipped rs3_quest and rs3_quest_var can answer without one. Re-run it after a game update adds a
-quest, and commit the result.
+This folds the two client harvests in RS3_API_INFO into one compact file. rs3_quest and
+rs3_quest_var read the database, and use this file for a database with no quests read, and for the
+code name of a quest the database has no name for.
 """
 
 import io

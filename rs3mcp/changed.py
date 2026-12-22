@@ -60,9 +60,14 @@ def behind(now, only=None):
 
 def to_read(before, now):
     """{archive: groups} a rebuild has to decode: the ones that moved, the ones the last build found
-    behind whose copy on disk changed since, and the ones with a failed record that decodes now."""
+    behind whose copy on disk changed since, the ones with a failed record that decodes now, and those
+    of a type the last build had no spec for."""
     from . import extract
     out = moved(before["archives"], now)
+    # types the last build never read
+    for name in set(extract.types()) - set(before["failures"]):
+        major, group = extract.where(name)[:2]
+        out.setdefault(major, set()).update(now.get(major, ()) if group is None else {group})
     for major, groups in (before["behind"] or {}).items():
         held = cachefile.copies(major, groups)
         came = {g for g, crc in groups.items() if held.get(g) not in (None, crc)}

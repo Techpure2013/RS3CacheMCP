@@ -525,10 +525,9 @@ GOTCHAS = [
     },
     {
         "subject": "config.Quest",
-        "claim": "Enumerates with pairs and gives 533 quest configs, which is more than the cache "
-                 "has decoded and far more than quest_vars records.",
-        "evidence": "The cache holds 531 Quest rows with an empty data column for every one, so "
-                    "titles are only reachable from a running client. QuestType there carries "
+        "claim": "Enumerates with pairs and gives 533 quest configs, far more than quest_vars "
+                 "records.",
+        "evidence": "The cache holds 538 Quest rows with the same fields. QuestType carries "
                     "name, sortName, difficulty, questPoints, masterQuestVars with their start and "
                     "end states, preReqQuests, preReqSkills and startCoordGrids.",
         "build": "949-1",

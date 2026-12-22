@@ -54,7 +54,7 @@ index 19
 0x73 team            u8
 0x7D maleOffset      {u8 x; u8 y; u8 z}
 0x7E femaleOffset    {u8 x; u8 y; u8 z}
-0x84 quests          list<u16 -> quests>
+0x84 quests          list<u16 -> Quest>
 0x86 pickSizeShift   u8
 0x8E groundCursor1   u16
 0x90 unk90           u16                         # on nearly every item, so not the cursor it sits among

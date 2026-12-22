@@ -322,6 +322,22 @@ def test_opcode_specs():
               (True, True))
         check("ops: and the fields after its block line up", {c["unkPrePre3"] for c in inputs}, {0})
 
+        # checked against the client's own quest table
+        from rs3mcp import quests
+        spec = ops.load("Quest")
+        read = {cid: ops.decode(spec, data)[0] for cid, data in ops.records(spec)}
+        var = {cid: [v["var"] for v in q.get("varps", ())] + [-v["var"] - 1 for v in q.get("varbits", ())]
+               for cid, q in read.items()}
+        told = {r["configID"]: r["varId"] for r in quests.shipped() if r.get("varId") is not None}
+        off = [cid for cid, v in told.items() if var.get(cid) != [v]]
+        check("ops: a quest's progress var is the one the client gives", len(off) < len(told) / 50, True,
+              "%d of %d differ, e.g. %s" % (len(off), len(told), off[:3]))
+        check("ops: Dragon Slayer reads its var, points and start tile",
+              (read[66]["varps"], read[66]["needPoints"], read[66]["starts"]),
+              ([{"var": 2268, "start": 1, "complete": 10}], 33, [3191 << 14 | 3362]))
+        check("ops: a part of Recipe for Disaster names it as its series", read[read[300]["series"]]["name"],
+              "Recipe for Disaster")
+
         # the solver finds an untold value shape
         npcs = ops.load("npcs")
         blind = dict(npcs, ops={k: v for k, v in npcs["ops"].items() if k != 0x5F})
@@ -511,11 +527,16 @@ def test_name_lists():
 
 
 def test_quests():
-    """The shipped quest table answers without the add-on, and the bits come from the cache."""
+    """Quests answer from the database without the add-on, and from the shipped table when it has none."""
     from rs3mcp import quests
 
-    rows = quests._rows()
-    check("quests: the shipped table loads", len(rows) > 400, True, "%d rows" % len(rows))
+    rows = quests.from_cache()
+    check("quests: the database's own load", len(rows) > 500, True, "%d rows" % len(rows))
+    check("quests: one released after the shipped table is found",
+          (quests.tool_quest({"name": "Heralds of Crimson"})["configID"],
+           533 in {r["configID"] for r in quests.shipped()}), (533, False))
+    check("quests: a prerequisite is named, not numbered",
+          [r["title"] for r in rows if any(isinstance(q, int) for q in r["preReqQuests"])], [])
     check("quests: and most of them carry a var",
           sum(1 for r in rows if r.get("var")) > 300, True,
           "%d with a var" % sum(1 for r in rows if r.get("var")))
@@ -533,6 +554,8 @@ def test_quests():
     cooks = quests.tool_quest({"name": "Cook's Assistant"})
     check("quests: a title two configs share answers with the one that has a var",
           (cooks["configID"], bool(cooks["var"])), (257, True))
+    check("quests: a var that is not packed is its own base",
+          (cooks["var"]["id"], cooks["var"]["baseVarId"]), (2492, 2492))
 
     back = quests.tool_quest_var({"var": "2774"})
     check("quests: a base var id names the quest riding on it",
@@ -554,7 +577,8 @@ def test_quests():
         blind = quests.tool_quest({"name": "Druidic Ritual"})
     finally:
         quests.connect = was
-    check("quests: a database whose varbits have no names still answers from the shipped table",
+    check("quests: a database with no quests read says its answer is the shipped one", "source" in blind, True)
+    check("quests: and still gives the var, both thresholds and the bits",
           (blind["var"]["name"], blind["var"]["startsAt"], blind["var"]["completeAt"],
            blind["var"]["baseVarId"], blind["var"]["mask"]),
           ("DRUID_QUEST_2", 2, 8, 2694, 15))
@@ -3481,7 +3505,7 @@ def test_a_late_download_is_read():
     """The index names every group, and the client downloads one when the game first needs it. 557
     models were absent at a build that marked them built, so no later rebuild read them."""
     import sqlite3
-    from rs3mcp import cachefile, changed as ch
+    from rs3mcp import cachefile, changed as ch, extract as ex
     con = sqlite3.connect(":memory:")
     con.execute("create table cache(KEY INTEGER PRIMARY KEY, DATA BLOB, VERSION INTEGER, CRC INTEGER)")
     put = "insert or replace into cache values (?, x'00', 0, ?)"
@@ -3493,8 +3517,11 @@ def test_a_late_download_is_read():
     try:
         late = ch.behind(now)
         check("late: an old copy and a missing one are behind", late, {99: {1: 40, 2: None}})
-        before = {"archives": now, "failures": {}, "behind": late}
+        before = {"archives": now, "failures": {n: () for n in ex.types()}, "behind": late}
         check("late: nothing to read while the disk holds what it did", ch.to_read(before, now), {})
+        # a new spec
+        old = dict(before, failures={n: () for n in ex.types() if n != "Quest"})
+        check("late: a type the build had no spec for is read", ch.to_read(old, now), {2: {35}})
         con.executemany(put, [(1, 7), (2, 8)])
         check("late: both are read once they are downloaded", ch.to_read(before, now), {99: {1, 2}})
         check("late: and neither is behind after that", ch.behind(now, late), {})

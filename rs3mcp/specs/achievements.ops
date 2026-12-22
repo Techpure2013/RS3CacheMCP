@@ -25,8 +25,8 @@ index 57
 0x11 unk11           true
 0x12 hidden          u8
 0x13 free            true
-0x14 quests          list<u24 -> quests>
-0x15 questsDone      list<u24 -> quests>
+0x14 quests          list<u24 -> Quest>
+0x15 questsDone      list<u24 -> Quest>
 0x17 bits            list<{u8 kind; u16 var; u8 unk; pstring text if kind==0; u16 need if kind==1; u8 bit}>
 0x19 wideBits        list<{u8 kind; u16 var; u8 unk; pstring text if kind==0; u16 need if kind==1; u8 bit}> # beta: 0x24 with a u16 var
 0x1A unk1A           u16

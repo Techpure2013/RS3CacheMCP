@@ -87,12 +87,12 @@ python rs3mcp/ops.py decode npcs 798      reads one
 python rs3mcp/ops.py solve npcs 0x2A      suggests shapes for an opcode that fit every npc using it
 ```
 
-After changing a spec, run `rs3 rebuild --force` to rebuild with it. The `opcode_specs` tests check
-that every spec reads the real cache.
+After changing a spec, run `rs3 rebuild --force` to rebuild with it. A new spec only needs
+`rs3 rebuild`. The `opcode_specs` tests check that every spec reads the real cache.
 
 ## Status
 
-All 39 types read every config, including all 104,857 interface components.
+All 40 types read every config, including all 104,857 interface components.
 
 One kind of component, kind 16, only has 9 examples in the cache, and its long form only 2. Its field
 names are guesses, so don't rely on them.

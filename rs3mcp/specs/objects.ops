@@ -70,7 +70,7 @@ index 16
 0x98 memberOption3   string
 0x99 memberOption4   string
 0x9A memberOption5   string
-0xA0 quests          list<u16 -> quests>
+0xA0 quests          list<u16 -> Quest>
 0xA2 unkA2           i32
 0xA3 unkA3           {i8 a; i8 b; i8 c; i8 d}    # names say 'darker'; same shape as npcs 0x9B, a tint?
 0xA4 unkA4           i16

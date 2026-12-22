@@ -21,9 +21,10 @@ find every sprite by id, named or not.
 cache, so a config added after the sheets were taken has an id and no name. Where a sheet and the
 cache disagree about a varbit's shape the cache wins; the sheets only lend names.
 
-**Everything reads.** Every config, model, clientscript and sprite can be read, and every clientscript
-comes out as normal code. About 31 ids are still untyped, because their type depends on what
-happens while the game runs.
+**Not every part of the cache is read.** Every config with a [spec](specs.md), model, clientscript and
+sprite can be read, and every clientscript comes out as normal code. About 31 ids are still untyped,
+because their type depends on what happens while the game runs. Nothing reads the animations, sound,
+music, visual effects, map lighting, or ten small config groups.
 
 **No 3D viewer.** You can save a model as a picture or an obj file ([commands](commands.md)), but you
 can't spin it around. A viewer needs materials, textures and animation, and hasn't been started.

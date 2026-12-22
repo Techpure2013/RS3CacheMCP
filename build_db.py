@@ -42,7 +42,7 @@ CSV_TYPE = {
 }
 
 # types that exist only in the csvs, so a missing stage directory for them is not a problem
-CSV_ONLY = {"VarPlayer", "VarClient", "VarPlayerGroup", "Quest", "Inv", "Font", "Cursor",
+CSV_ONLY = {"VarPlayer", "VarClient", "VarPlayerGroup", "Inv", "Font", "Cursor",
             "Music", "StyleSheet"}
 
 # A param's vartype says what kind of thing its value names, which is what lets a number be

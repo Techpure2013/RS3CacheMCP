@@ -60,7 +60,7 @@ index 18
 0x9B unk9B           {i8 a; i8 b; i8 c; i8 d}    # ice warriors, cabbages, golems: tinted copies; a tint like objects 0xA3?
 0x9E unk9E           true
 0x9F unk9F           false                       # 96% attackable (4232 of 4415), against 13% without it
-0xA0 quests          list<u16 -> quests>
+0xA0 quests          list<u16 -> Quest>
 0xA3 roughBounding   u8
 0xA4 unkA4           {u16 a; u16 b}              # with ambientSound (642 of 646); a <= b always, like objects 0xAD
 0xA5 unkA5           u8
