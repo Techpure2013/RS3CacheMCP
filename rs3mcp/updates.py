@@ -154,7 +154,7 @@ def status():
         return None
     if local == remote:
         return "up to date with github (%s)" % remote[:7]
-    return "github is at %s, this copy is at %s -- run: git pull" % (remote[:7], local[:7])
+    return "github is at %s, this copy is at %s -- if github is ahead, run: git pull" % (remote[:7], local[:7])
 
 
 # moved group count and its time
@@ -189,7 +189,8 @@ def notice(shown=None):
     said = []
     remote, local = _read().get("remote"), local_head()
     if not off() and remote and local and remote != local:
-        said.append("a newer rs3cache is on GitHub, run git pull in %s" % common.BASE)
+        said.append("this rs3cache is at %s and GitHub's main at %s; if GitHub is ahead, run git pull in %s"
+                    % (local[:7], remote[:7], common.BASE))
     if _GAME["moved"]:
         said.append("the game updated since the database was built (%d groups moved), run rs3 rebuild, "
                     "which redoes only what moved" % _GAME["moved"])
