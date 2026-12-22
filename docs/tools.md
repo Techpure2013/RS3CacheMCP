@@ -542,7 +542,7 @@ Over MCP: `{"name": "rs3_transport_candidates", "arguments": {"square_x": 50, "s
 
 `rs3_script`, reads only.
 
-Search the 21,780 decompiled clientscripts for a pattern, with surrounding lines. These settle what the cache cannot: what writes a varbit, what reads it, what a value means. About a second. rs3_script_read takes the id this returns; rs3_script_refs goes the other way, from a varbit or item id.
+Search the 21,826 decompiled clientscripts for a pattern, with surrounding lines. These settle what the cache cannot: what writes a varbit, what reads it, what a value means. About a second. rs3_script_read takes the id this returns; rs3_script_refs goes the other way, from a varbit or item id.
 
 | Argument | Type | | What |
 |---|---|---|---|
