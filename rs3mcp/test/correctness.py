@@ -3469,11 +3469,38 @@ def test_changed_groups():
     check("changed: an archive the manifest never had moves whole", ch.moved({}, {3: {0: 1, 4: 2}}), {3: {0, 4}})
     check("changed: nothing moved is nothing", ch.moved({1: {0: 5}}, {1: {0: 5}}), {})
     path = os.path.join(tempfile.mkdtemp(), "built.json")
-    ch.save({1: {0: 5}}, {"interfaces": {7, 3}}, {"items": 256}, path)
+    ch.save({1: {0: 5}}, {"interfaces": {7, 3}}, {"items": 256}, {1: {0: None, 4: -9}}, path)
     got = ch.load(path)
     check("changed: the manifest reads back as it was saved",
-          (got["archives"], got["failures"], got["chunks"]), ({1: {0: 5}}, {"interfaces": {3, 7}}, {"items": 256}))
+          (got["archives"], got["failures"], got["chunks"], got["behind"]),
+          ({1: {0: 5}}, {"interfaces": {3, 7}}, {"items": 256}, {1: {0: None, 4: -9}}))
     shutil.rmtree(os.path.dirname(path), ignore_errors=True)
+
+
+def test_a_late_download_is_read():
+    """The index names every group, and the client downloads one when the game first needs it. 557
+    models were absent at a build that marked them built, so no later rebuild read them."""
+    import sqlite3
+    from rs3mcp import cachefile, changed as ch
+    con = sqlite3.connect(":memory:")
+    con.execute("create table cache(KEY INTEGER PRIMARY KEY, DATA BLOB, VERSION INTEGER, CRC INTEGER)")
+    put = "insert or replace into cache values (?, x'00', 0, ?)"
+    # the column holds the index's crc plus one
+    con.executemany(put, [(0, 6), (1, 40)])
+    now = {99: {0: 5, 1: 6, 2: 7}}
+    key = (cachefile.GAME, 99)
+    cachefile._OPEN[key] = con
+    try:
+        late = ch.behind(now)
+        check("late: an old copy and a missing one are behind", late, {99: {1: 40, 2: None}})
+        before = {"archives": now, "failures": {}, "behind": late}
+        check("late: nothing to read while the disk holds what it did", ch.to_read(before, now), {})
+        con.executemany(put, [(1, 7), (2, 8)])
+        check("late: both are read once they are downloaded", ch.to_read(before, now), {99: {1, 2}})
+        check("late: and neither is behind after that", ch.behind(now, late), {})
+    finally:
+        del cachefile._OPEN[key]
+        con.close()
 
 
 def test_refresh_matches_extract():
@@ -3506,6 +3533,10 @@ def test_refresh_matches_extract():
             check("refresh: %s stages what a full extract does" % name, rows(part, name) == rows(full, name), True)
         check("refresh: and fails on the same records", {n: sorted(b_fail[n]) for n in names},
               {n: sorted(a_fail[n]) for n in names})
+        # as if a build before a spec fix had failed on it too
+        reads = json.loads(rows(full, "interfaces")[0])["$fileid"]
+        check("refresh: a failed record is read again once it decodes, and only then",
+              ex.mended({"interfaces": {reads} | set(b_fail["interfaces"])}), {ex.where("interfaces")[0]: {reads >> 16}})
         # counted against the index
         for name in names:
             major, group, _layout, _size = ex.where(name)
@@ -5052,7 +5083,7 @@ TESTS = [test_everything_compiles, test_escape_guard, test_brief_features_logged
          test_toolset_file, test_toolsets, test_spill_and_brief, test_answer_size, test_resources,
          test_continuation, test_protocol, test_claims,
          test_drift_runs, test_scan_cache, test_script_index, test_vars, test_iface, test_iface_live, test_iface_live_second_log,
-         test_cache, test_index, test_invariants, test_opcode_specs, test_update_check, test_name_lists, test_quests, test_sprites, test_maplocs, test_maptiles, test_mapwalk, test_mapnear, test_mapscene, test_worldaudit, test_memo, test_agent_view, test_dev_loop, test_zone, test_zone_ui, test_research_store, test_citation_check, test_research_find, test_research_network, test_research_cli, test_research_review, test_research_source_is_not_html, test_research_json_reads_as_text, test_research_gate, test_gateway, test_chat, test_runner, test_context, test_judge, test_unseen_numbers_and_files, test_claim_head, test_second_opinion, test_labels, test_all_registered,test_maprender, test_big_model, test_sprite_names, test_textures, test_docs, test_wiki_offline, test_dds_rounding, test_kept_numbers, test_likeliest, test_stack_context_sets_aside_unread, test_stack_ties_two_unknowns, test_stack_ties_ops_of_one_script, test_overlay_reads_the_newer_copy, test_openrs2_fetches_what_the_client_lags_on, test_simkit_scrubs_the_player, test_js5_groups_split_and_never_vanish, test_new_opcodes_are_learned, test_a_failed_decode_keeps_its_row, test_live_dumps_list_each_component_once, test_name_lists_take_the_clients_names, test_literal_search_says_the_index_narrowed_it, test_a_beta_cache_stays_beta, test_changed_groups, test_refresh_matches_extract, test_calibration, test_script_names, test_cross_tool, test_regressions,
+         test_cache, test_index, test_invariants, test_opcode_specs, test_update_check, test_name_lists, test_quests, test_sprites, test_maplocs, test_maptiles, test_mapwalk, test_mapnear, test_mapscene, test_worldaudit, test_memo, test_agent_view, test_dev_loop, test_zone, test_zone_ui, test_research_store, test_citation_check, test_research_find, test_research_network, test_research_cli, test_research_review, test_research_source_is_not_html, test_research_json_reads_as_text, test_research_gate, test_gateway, test_chat, test_runner, test_context, test_judge, test_unseen_numbers_and_files, test_claim_head, test_second_opinion, test_labels, test_all_registered,test_maprender, test_big_model, test_sprite_names, test_textures, test_docs, test_wiki_offline, test_dds_rounding, test_kept_numbers, test_likeliest, test_stack_context_sets_aside_unread, test_stack_ties_two_unknowns, test_stack_ties_ops_of_one_script, test_overlay_reads_the_newer_copy, test_openrs2_fetches_what_the_client_lags_on, test_simkit_scrubs_the_player, test_js5_groups_split_and_never_vanish, test_new_opcodes_are_learned, test_a_failed_decode_keeps_its_row, test_live_dumps_list_each_component_once, test_name_lists_take_the_clients_names, test_literal_search_says_the_index_narrowed_it, test_a_beta_cache_stays_beta, test_changed_groups, test_a_late_download_is_read, test_refresh_matches_extract, test_calibration, test_script_names, test_cross_tool, test_regressions,
          test_wikiexpand, test_wikidrops, test_dropguess, test_dropstats, test_droplogsave, test_dropsim, test_dropsim_real,
          test_droptable, test_dropexport, test_reader_widths]
 

@@ -9,9 +9,10 @@ Rebuild rs3-cache.db from the game cache, but only install it if it is actually 
 The rebuild reads the client's cache as it is, and any groups fetched earlier from OpenRS2 into the
 overlay beside it. It fetches nothing: `python -m rs3mcp.openrs2` does that by hand, and took too
 long to run on every rebuild. Only what moved is rebuilt: the crc of every group the database was built
-from is kept (rs3mcp/changed.py), and only the records in groups that moved are decoded. The rest
-come from the database as they are. Clientscripts and sprites are left alone unless their archive
-moved. The database file itself is written again from the whole stage, which takes under a minute.
+from is kept (rs3mcp/changed.py), and only the records in groups that moved are decoded, with any the
+last build could not read and this one can. The rest come from the database as they are.
+Clientscripts and sprites are left alone unless their archive moved. The database file itself is
+written again from the whole stage, which takes under a minute.
 
 Installing is the part worth being careful about. A rebuild can go wrong in a way that still
 produces a plausible database -- an opcode the update changed stops decoding and a few thousand
@@ -92,7 +93,7 @@ def newest_game_file():
 
 
 def due(moved=None, renamed=False):
-    """(is a rebuild due, why). moved is changed.moved() against the last build's manifest, None
+    """(is a rebuild due, why). moved is changed.to_read() against the last build's manifest, None
     when there is no manifest, and then the game cache's own timestamps decide. renamed is the
     name lists changing since, which only the build step needs."""
     game = newest_game_file()
@@ -103,10 +104,10 @@ def due(moved=None, renamed=False):
     if moved is not None:
         n = sum(len(g) for g in moved.values())
         if not n and renamed:
-            return True, "no group moved, but the name lists changed since the database was built"
+            return True, "nothing new to read, but the name lists changed since the database was built"
         if not n:
-            return False, "no group has moved since the database was built"
-        return True, "%d group(s) moved in %d archive(s) since the database was built" % (n, len(moved))
+            return False, "nothing new to read since the database was built"
+        return True, "%d group(s) in %d archive(s) to read since the database was built" % (n, len(moved))
     built = os.path.getmtime(DB)
     when = time.strftime("%Y-%m-%d %H:%M", time.localtime(game))
     if game <= built:
@@ -469,7 +470,10 @@ def main():
     # crcs before extracting
     now = changed.crcs()
     before = None if force or not os.path.exists(DB) else changed.load()
-    moved = changed.moved(before["archives"], now) if before else None
+    if before and before["behind"] is None:
+        # an older manifest cannot say what it left unread
+        before = None
+    moved = changed.to_read(before, now) if before else None
     needed, why = due(moved, bool(before) and before.get("names") != changed.names_stamp())
     print("cache rebuild: %s" % why)
     if check_only:
@@ -478,6 +482,8 @@ def main():
         return 0
 
     start = time.time()
+    late = timed("copies on disk", changed.behind, now, before and {
+        a: set(moved.get(a, ())) | set(before["behind"].get(a, ())) for a in now})
     say("extracting from the game cache%s" % (", only what moved" if moved is not None else ""))
     failures, kept = timed("extract", extract, before, moved)
     say("building")
@@ -502,7 +508,7 @@ def main():
         return 1
     timed("assets", swap_assets)
     from rs3mcp import extract as ex
-    changed.save(now, failures, ex.chunks())
+    changed.save(now, failures, ex.chunks(), late)
     # what is left of the stage is decoded json the database now holds, a few hundred MB nothing
     # reads again. A build that is not installed keeps it to look at.
     shutil.rmtree(STAGE, ignore_errors=True)

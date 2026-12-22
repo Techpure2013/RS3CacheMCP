@@ -111,6 +111,21 @@ def groups_of(name, ids, root=None):
     return major, {group_of(cid, layout, size) for cid in ids}
 
 
+def mended(failures, root=None):
+    """{archive: groups} with a record that failed at the last build and decodes now, as after its
+    spec was fixed. failures is {type: ids}."""
+    out, known = {}, set(types()) | set(CUSTOM)
+    for name, ids in failures.items():
+        if not ids or name not in known:
+            continue
+        text = _part((name, 0, sorted(groups_of(name, ids, root)[1]), root))[2]
+        reads = set(ids) & {r["$fileid"] for r in json.loads("[%s]" % text)}
+        if reads:
+            major, groups = groups_of(name, reads, root)
+            out.setdefault(major, set()).update(groups)
+    return out
+
+
 def keep_previous(stage, db, failures, say=print):
     """Every record that did not decode but db still holds, staged as it was. {type: ids kept}.
 

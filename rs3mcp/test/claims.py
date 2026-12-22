@@ -28,7 +28,7 @@ NUMBERS = re.compile(r"\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?M\b|\d{3,}")
 # listing characters, each bump in rs3api/ledger.md
 LISTING_BUDGET = 43900
 # unchecked numbers in strings, see rs3api/ledger.md
-WRITTEN_NUMBERS = 350
+WRITTEN_NUMBERS = 351
 
 
 def written_numbers():

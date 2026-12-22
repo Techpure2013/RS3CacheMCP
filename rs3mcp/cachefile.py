@@ -379,6 +379,27 @@ def _pick(major, minor, root):
     return unwrap(rows[0][0]), rows[0][2]
 
 
+def copies(major, groups=None, root=GAME):
+    """{group: the CRC column of the copy group() reads}, for these groups or every one held.
+
+    The column sits after the data, so reading it for every group of a big index takes seconds."""
+    want, got = _want(major, root), {}
+    for con in (_open(root, major), _overlay(major, root)):
+        if con is None:
+            continue
+        try:
+            if groups is None:
+                rows = con.execute("select KEY, CRC from cache").fetchall()
+            else:
+                rows = [r for g in groups for r in con.execute("select KEY, CRC from cache where KEY = ?", (g,))]
+        except sqlite3.Error:
+            continue
+        for g, crc in rows:
+            if g not in got or crc == want.get(g):
+                got[g] = crc
+    return got
+
+
 _STORED = {}
 
 
